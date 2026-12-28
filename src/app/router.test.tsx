@@ -1,0 +1,128 @@
+// @vitest-environment jsdom
+import { cleanup, render, screen, waitFor } from '@testing-library/react'
+import { MemoryRouter, useLocation } from 'react-router'
+import { afterEach, expect, it, vi } from 'vitest'
+import App from '../App'
+import { AuthContext } from '../auth/useAuth'
+import type { AuthContextValue, BusinessRole, Session } from '../auth/auth.types'
+import { canAccess, moduleRoutes } from '../auth/permissions'
+
+afterEach(cleanup)
+
+function account(roles: BusinessRole[], superuser = false) {
+  return { id: 1, username: 'DEMO-AZIZ-agent', full_name: '', is_superuser: superuser, roles }
+}
+
+function connected(roles: BusinessRole[], superuser = false): Session {
+  return { status: 'authenticated', user: account(roles, superuser) }
+}
+
+const anonymous: Session = { status: 'anonymous', user: null }
+
+function CurrentPath() {
+  const { pathname, search, hash } = useLocation()
+  return <output data-testid="path">{pathname + search + hash}</output>
+}
+
+function mount(path: string, initial: Session, state?: unknown) {
+  function tree(session: Session) {
+    const auth: AuthContextValue = {
+      ...session, pending: null, error: null, refresh: vi.fn(), logout: vi.fn(), login: vi.fn(),
+    }
+    return (
+      <MemoryRouter initialEntries={[{ pathname: path, state }]}>
+        <AuthContext.Provider value={auth}>
+          <App />
+          <CurrentPath />
+        </AuthContext.Provider>
+      </MemoryRouter>
+    )
+  }
+  const view = render(tree(initial))
+  return (session: Session) => view.rerender(tree(session))
+}
+
+const path = () => screen.getByTestId('path').textContent
+
+it('waits for session verification and keeps the original route on network failure', async () => {
+  const update = mount('/operations', { status: 'checking', user: null })
+  expect(screen.queryByRole('form')).toBeNull()
+  expect(screen.queryByText('Opérations')).toBeNull()
+  update({ status: 'unavailable', user: null })
+  expect(path()).toBe('/operations')
+  expect(screen.getByText('Réessayer')).toBeTruthy()
+  update(connected(['planner']))
+  expect(await screen.findByText('Opérations')).toBeTruthy()
+})
+
+it('restores a protected destination after login and reapplies its permissions', async () => {
+  const update = mount('/operations/new', anonymous)
+  await screen.findByText('Connexion')
+  expect(path()).toBe('/login')
+  update(connected(['dispatcher']))
+  await screen.findByText('Accès refusé')
+  expect(path()).toBe('/operations/new')
+  expect(screen.queryByText('Nouvelle opération')).toBeNull()
+  update(connected(['dispatcher', 'planner']))
+  expect(screen.getByText('Nouvelle opération')).toBeTruthy()
+  update(anonymous)
+  await waitFor(() => expect(path()).toBe('/login'))
+})
+
+it.each(['https://example.test/', '//example.test/', '/login', '/missing', '/no-access'])(
+  'ignores untrusted or looping destinations %s', async pathname => {
+    mount('/login', connected(['planner']), { from: { pathname } })
+    await screen.findByText('Bienvenue')
+    expect(path()).toBe('/dashboard')
+  },
+)
+
+it('sends roleless users to a dedicated page with logout and handles a new role', async () => {
+  const update = mount('/fleet', connected([]))
+  await screen.findByText('Aucun rôle attribué')
+  expect(path()).toBe('/no-access')
+  expect(screen.getByText('Se déconnecter')).toBeTruthy()
+  update(connected(['fleet_manager']))
+  await waitFor(() => expect(path()).toBe('/dashboard'))
+})
+
+it('clears the previous destination after explicit logout', async () => {
+  const update = mount('/operations', connected(['planner']))
+  update({ status: 'anonymous', user: null, signedOut: true })
+  await screen.findByText('Connexion')
+  update(connected(['planner']))
+  await screen.findByText('Bienvenue')
+  expect(path()).toBe('/dashboard')
+})
+
+it('opens the dashboard from root for a superuser without business roles', async () => {
+  mount('/', connected([], true))
+  await screen.findByText('Bienvenue')
+  expect(path()).toBe('/dashboard')
+})
+
+it('keeps a missing page separate from a permission refusal', () => {
+  mount('/missing', connected(['planner']))
+  expect(screen.getByText('Page introuvable')).toBeTruthy()
+  expect(screen.queryByText('Accès refusé')).toBeNull()
+})
+
+it.each(moduleRoutes)('protects $path against anonymous access and allows superusers', async route => {
+  const update = mount(route.path, anonymous)
+  await screen.findByText('Connexion')
+  update(connected([], true))
+  await screen.findByRole('heading', { name: route.title })
+  expect(path()).toBe(route.path)
+})
+
+const expected: Record<BusinessRole, string[]> = {
+  data_entry: ['/customers', '/logistics'],
+  planner: ['/logistics', '/operations', '/operations/new'],
+  dispatcher: ['/logistics', '/operations', '/fleet'],
+  fleet_manager: ['/fleet', '/fleet/monitoring', '/maintenance', '/inventory'],
+}
+
+it.each(Object.keys(expected) as BusinessRole[])('matches Django permissions for %s', role => {
+  const visible = moduleRoutes.filter(route => canAccess(account([role]), route))
+  expect(visible.map(route => route.path)).toEqual(expected[role])
+})

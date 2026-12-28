@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { MemoryRouter } from 'react-router'
 import { afterEach, expect, it, vi } from 'vitest'
 import App from '../App'
 import { ApiError } from '../api/errors'
@@ -13,7 +14,11 @@ function mount(state: Partial<AuthContextValue> = {}) {
     status: 'anonymous', user: null, error: null, pending: null,
     login: vi.fn(), logout: vi.fn(), refresh: vi.fn(), ...state,
   } as AuthContextValue
-  render(<AuthContext.Provider value={auth}><App /></AuthContext.Provider>)
+  render(
+    <MemoryRouter initialEntries={['/login']}>
+      <AuthContext.Provider value={auth}><App /></AuthContext.Provider>
+    </MemoryRouter>,
+  )
   return auth
 }
 

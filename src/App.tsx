@@ -1,6 +1,6 @@
-import { LoaderCircle, LogOut, RefreshCw } from 'lucide-react'
+import { LoaderCircle, RefreshCw } from 'lucide-react'
 import { useAuth } from './auth/useAuth'
-import { LoginPage } from './pages/LoginPage'
+import { AppRouter } from './app/router'
 import './App.css'
 
 const year = new Intl.DateTimeFormat('fr-FR', { year: 'numeric', timeZone: 'Africa/Tunis' }).format()
@@ -26,19 +26,7 @@ function SessionPanel() {
       </div>
     )
   }
-  if (auth.status === 'authenticated') {
-    return (
-      <div>
-        <h1>Bienvenue</h1>
-        <p className="mt-3 wrap-anywhere">{auth.user.full_name.trim() || auth.user.username}</p>
-        {auth.error && <p role="alert" className="error">{auth.error.message}</p>}
-        <button className="primary mt-8" disabled={!!auth.pending} onClick={auth.logout}>
-          <LogOut aria-hidden /> {auth.pending ? 'Déconnexion…' : 'Se déconnecter'}
-        </button>
-      </div>
-    )
-  }
-  return <LoginPage />
+  return <AppRouter />
 }
 
 export default function App() {

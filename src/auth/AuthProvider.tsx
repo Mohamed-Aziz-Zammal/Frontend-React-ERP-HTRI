@@ -30,7 +30,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (action.kind === 'logout') {
         await signOut(signal)
         signal.throwIfAborted()
-        setSession(anonymous)
+        setSession({ status: 'anonymous', user: null, signedOut: true })
         return true
       }
 

@@ -17,7 +17,8 @@ export interface Credentials {
 }
 
 export type Session =
-  | { status: 'checking' | 'anonymous' | 'unavailable'; user: null }
+  | { status: 'checking' | 'unavailable'; user: null }
+  | { status: 'anonymous'; user: null; signedOut?: boolean }
   | { status: 'authenticated'; user: CurrentUser }
 
 export type AuthContextValue = Session & {
