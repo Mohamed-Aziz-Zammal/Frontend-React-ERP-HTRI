@@ -1,122 +1,60 @@
-import { useState } from 'react'
-import heroImg from './assets/hero.png'
-import reactLogo from './assets/react.svg'
-import viteLogo from './assets/vite.svg'
+import { LoaderCircle, LogOut, RefreshCw } from 'lucide-react'
+import { useAuth } from './auth/useAuth'
+import { LoginPage } from './pages/LoginPage'
 import './App.css'
 
-function App() {
-  const [count, setCount] = useState(0)
+const year = new Intl.DateTimeFormat('fr-FR', { year: 'numeric', timeZone: 'Africa/Tunis' }).format()
 
-  return (
-    <>
-      <section id="center">
-        <div className="hero">
-          <img src={heroImg} className="base" width="170" height="179" alt="" />
-          <img src={reactLogo} className="framework" alt="React logo" />
-          <img src={viteLogo} className="vite" alt="Vite logo" />
-        </div>
-        <div>
-          <h1>Get started</h1>
-          <p>
-            Edit <code>src/App.tsx</code> and save to test <code>HMR</code>
-          </p>
-        </div>
-        <button
-          type="button"
-          className="counter"
-          onClick={() => setCount((count) => count + 1)}
-        >
-          Count is {count}
+function SessionPanel() {
+  const auth = useAuth()
+  if (auth.status === 'checking') {
+    return (
+      <p role="status" className="flex items-center gap-3">
+        <LoaderCircle aria-hidden className="motion-safe:animate-spin" />
+        Vérification de la session…
+      </p>
+    )
+  }
+  if (auth.status === 'unavailable') {
+    return (
+      <div>
+        <h1>Connexion indisponible</h1>
+        <p role="alert" className="mt-4">Impossible de vérifier votre session. Vérifiez votre connexion.</p>
+        <button className="primary mt-8" disabled={!!auth.pending} onClick={auth.refresh}>
+          <RefreshCw aria-hidden /> Réessayer
         </button>
-      </section>
-
-      <div className="ticks"></div>
-
-      <section id="next-steps">
-        <div id="docs">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#documentation-icon"></use>
-          </svg>
-          <h2>Documentation</h2>
-          <p>Your questions, answered</p>
-          <ul>
-            <li>
-              <a href="https://vite.dev/" target="_blank">
-                <img className="logo" src={viteLogo} alt="" />
-                Explore Vite
-              </a>
-            </li>
-            <li>
-              <a href="https://react.dev/" target="_blank">
-                <img className="button-icon" src={reactLogo} alt="" />
-                Learn more
-              </a>
-            </li>
-          </ul>
-        </div>
-        <div id="social">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#social-icon"></use>
-          </svg>
-          <h2>Connect with us</h2>
-          <p>Join the Vite community</p>
-          <ul>
-            <li>
-              <a href="https://github.com/vitejs/vite" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#github-icon"></use>
-                </svg>
-                GitHub
-              </a>
-            </li>
-            <li>
-              <a href="https://chat.vite.dev/" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#discord-icon"></use>
-                </svg>
-                Discord
-              </a>
-            </li>
-            <li>
-              <a href="https://x.com/vite_js" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#x-icon"></use>
-                </svg>
-                X.com
-              </a>
-            </li>
-            <li>
-              <a href="https://bsky.app/profile/vite.dev" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#bluesky-icon"></use>
-                </svg>
-                Bluesky
-              </a>
-            </li>
-          </ul>
-        </div>
-      </section>
-
-      <div className="ticks"></div>
-      <section id="spacer"></section>
-    </>
-  )
+      </div>
+    )
+  }
+  if (auth.status === 'authenticated') {
+    return (
+      <div>
+        <h1>Bienvenue</h1>
+        <p className="mt-3 wrap-anywhere">{auth.user.full_name.trim() || auth.user.username}</p>
+        {auth.error && <p role="alert" className="error">{auth.error.message}</p>}
+        <button className="primary mt-8" disabled={!!auth.pending} onClick={auth.logout}>
+          <LogOut aria-hidden /> {auth.pending ? 'Déconnexion…' : 'Se déconnecter'}
+        </button>
+      </div>
+    )
+  }
+  return <LoginPage />
 }
 
-export default App
+export default function App() {
+  return (
+    <main className="auth-layout">
+      <header className="brand-panel">
+        <div className="wordmark flex items-center">
+          <img src="/htri.svg" alt="" />
+          <strong>HTRI</strong> ERP
+        </div>
+        <p>Transport &amp;<br />logistique</p>
+      </header>
+      <section className="auth-panel">
+        <div className="auth-content"><SessionPanel /></div>
+        <footer>© {year} HTRI</footer>
+      </section>
+    </main>
+  )
+}
