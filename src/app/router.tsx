@@ -1,4 +1,5 @@
 import { Link, Navigate, Route, Routes, useLocation } from 'react-router'
+import { LogisticsPage } from '../modules/logistics/LogisticsPage'
 import { CustomersPage } from '../modules/customers/CustomersPage'
 import { AppLayout } from '../layouts/AppLayout'
 import { Dashboard } from '../features/dashboard/Dashboard'
@@ -39,6 +40,10 @@ function ModulePage({ route }: { route: ModuleRoute }) {
         <ReturnLink />
       </>
     )
+  }
+  if (route.path === '/logistics') {
+    return <LogisticsPage key={[user.id, user.is_superuser, ...user.roles].join(':')}
+      admin={user.is_superuser} editor={user.is_superuser || user.roles.includes('data_entry')} />
   }
   if (route.path === '/customers') {
     return <CustomersPage key={[user.id, user.is_superuser, ...user.roles].join(':')} admin={user.is_superuser} />

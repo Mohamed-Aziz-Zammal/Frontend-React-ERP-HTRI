@@ -1,7 +1,6 @@
 import { useState } from 'react'
 import { ChevronDown, LayoutDashboard, LogOut, X } from 'lucide-react'
 import { NavLink } from 'react-router'
-import { isDataEntryOnly } from '../auth/permissions'
 import { useAuth } from '../auth/useAuth'
 import type { CurrentUser } from '../auth/auth.types'
 import { navigation, profile } from './navigation'
@@ -37,7 +36,7 @@ export function Sidebar({ user, compact, close }: {
               }>{group.title}<ChevronDown /></button>
               {open && group.links.map(({ path, title, icon: Icon }) => (
                 <NavLink key={path} end to={path} onClick={close} title={title} aria-label={title}>
-                  <Icon /><span className="wide">{title}</span>{isDataEntryOnly(user) && path !== '/customers' && <small className="wide ml-auto">À venir</small>}
+                  <Icon /><span className="wide">{title}</span>
                 </NavLink>
               ))}
             </div>

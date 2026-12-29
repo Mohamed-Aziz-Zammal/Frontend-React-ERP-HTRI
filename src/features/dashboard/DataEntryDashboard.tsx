@@ -114,6 +114,8 @@ export function DataEntryDashboard({ user }: { user: CurrentUser }) {
         <div className="entry-preview-heading">
           <h2>{active.title}</h2>
           {active.key === 'customers' && <Link to="/customers">Voir tous les clients</Link>}
+          {active.key === 'dossiers' && <Link to="/logistics?tab=dossiers">Voir tous les dossiers</Link>}
+          {active.key === 'bookings' && <Link to="/logistics?tab=bookings">Voir tous les bookings</Link>}
         </div>
         <Sample result={pages[active.key]} limit={5} order={active.order}>{rows =>
           <div className="erp-table" tabIndex={0} role="region" aria-label={active.title}>

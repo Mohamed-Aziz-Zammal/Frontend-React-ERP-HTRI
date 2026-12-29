@@ -1,0 +1,67 @@
+.logistics { overflow-wrap: anywhere; }
+.logistics .erp-heading { align-items: center; margin-bottom: 10px; }
+.log-tabs, .log-tabs button, .log-line, .log-client, .log-lock, .log-search, .log-row strong,
+.log-detail td strong, .log-refs, .log-refs > div { display: flex; align-items: center; gap: 10px; }
+.log-tabs { border-bottom: 1px solid #dde5f2; gap: 24px; margin-bottom: 19px; }
+.log-tabs button { padding: 14px 6px; border-bottom: 3px solid transparent; color: var(--muted); font-weight: 650; }
+.log-tabs button[aria-pressed=true] { border-color: currentColor; color: var(--blue); }
+.log-tabs span { font-size: 11px; border-radius: 6px; padding: 2px 7px; background: #e8eef7; }
+.log-tabs [aria-pressed=true] span { background: #e3edff; }
+.log-grid { display: grid; grid-template-columns: minmax(0,1fr); align-items: start; gap: 18px; }
+.log-grid.split { grid-template-columns: minmax(0,3fr) minmax(360px,2fr); }
+.log-search, .log-dialog input { border: 1px solid #d3dff0; border-radius: 8px; padding: 12px; }
+.log-search { margin-bottom: 16px; color: var(--muted); }
+.log-search input, .log-dialog input { width: 100%; min-width: 0; font-size: 13px; color: #192a42; }
+.log-search input { outline: none; }
+.log-search:focus-within, .log-dialog input:focus { outline: 2px solid var(--blue); }
+.log-row { display: grid; grid-template-columns: 1.15fr 1.6fr 1.1fr 90px 17px; align-items: center;
+  padding: 18px 9px; text-align: left; width: 100%; gap: 10px; font-size: 12px; border-bottom: 1px solid var(--line); }
+.log-row strong, .log-detail td strong { gap: 6px; font-weight: 650; }
+.log-row svg, .log-client svg, .log-detail td svg { color: #6986b1; }
+.log-row:hover { background: #f8faff; }
+.log-row[aria-pressed=true] { color: #1f57c8; box-shadow: inset 3px 0 var(--blue); background: #edf4ff; }
+.log-row[aria-pressed=true] svg { color: inherit; }
+.log-labels, .log-detail th { color: #60728d; background: #f6f8fb; font-size: 11px; font-weight: 600; padding-block: 11px; }
+.log-list { container-type: inline-size; }
+.log-line, .log-refs { justify-content: space-between; }
+.log-pager { color: var(--muted); margin-top: 16px; font-size: 12px; flex-wrap: wrap; }
+.log-detail { position: sticky; top: 12px; outline: none; }
+.log-refs { background: linear-gradient(110deg,#183968,#2864c9); padding: 16px; color: white; border-radius: 10px; margin: 15px 0 17px; }
+.log-refs strong { display: block; font: 800 16px Manrope,sans-serif; }
+.erp .log-refs svg { padding: 8px; background: #ffffff24; width: 34px; height: 34px; border-radius: 9px; }
+.log-client { align-items: flex-start; margin: 12px 0 15px; padding-bottom: 18px; border-bottom: 1px solid var(--line); }
+.log-lock, .log-success { font-size: 13px; padding: 12px; margin-bottom: 16px; border-radius: 8px; background: #edf4ff; color: #365882; }
+.log-success { background: #e6f6ef; color: #106342; }
+.log-detail table { table-layout: fixed; width: 100%; text-align: left; margin: 12px 0; font-size: 12px; }
+.log-detail :is(td, th) { padding: 12px 5px; border-bottom: 1px solid var(--line); }
+.log-detail th:first-child { width: 45%; }
+.log-detail th:nth-child(2) { width: 23%; }
+.log-detail .log-dates { margin-top: 14px; }
+.logistics h3 { font-size: 14px; font-weight: 700; }
+.logistics button:disabled { opacity: .5; cursor: default; }
+.erp .log-dialog { margin: auto; width: min(430px,94vw); max-height: 88dvh; overflow: auto; color: inherit; }
+.log-dialog::backdrop { background: #0c234957; }
+.log-dialog :is(label,h3) { display: block; font-weight: 650; margin-top: 16px; font-size: 13px; }
+.log-dialog input { display: block; font-weight: 400; margin-top: 5px; padding: 9px; }
+.log-dialog .erp-buttons { margin-top: 20px; justify-content: flex-end; }
+.logistics .log-danger, .log-dialog [role=alert] { color: #af2525; }
+.log-detail .log-danger, .log-dialog [role=alert] { margin-top: 14px; }
+.log-dialog .log-danger { background: #af2525; color: white; }
+@container (max-width: 510px) {
+  .log-labels { display: none; }
+  button.log-row { grid-template-columns: 1fr 1fr 17px; gap: 6px; padding: 13px 7px; }
+  .log-row > svg { grid-area: 1 / 3 / 3; }
+  .log-row span:nth-child(n+3) { color: #60728d; }
+}
+@media (max-width: 1140px) {
+  .log-grid.split { grid-template-columns: minmax(0,1fr); }
+  .log-detail { position: static; grid-row: 1; }
+}
+@media (max-width: 540px) {
+  .log-tabs { gap: 8px; }
+  .log-tabs button { gap: 6px; font-size: 13px; }
+  .log-refs { padding: 12px; }
+  .log-refs strong { font-size: 14px; }
+  .erp .log-refs svg { display: none; }
+  .logistics .erp-heading { gap: 10px; }
+}
