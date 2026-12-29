@@ -164,3 +164,27 @@ it('retries a failed list and searches across all customer pages', async () => {
   expect(request.mock.calls.at(-1)?.[0]).toBe('/api/v1/customers/?page=1&search=DEMO-AZIZ-B')
   expect(request).toHaveBeenCalledTimes(3)
 })
+
+it('searches containers globally from the entry form and submits only the selected id and seal', async () => {
+  request.mockImplementation(async url => {
+    if (String(url).includes('complete/')) return Response.json(receipt, { status: 201 })
+    if (String(url).includes('search=')) return Response.json({ count: 1, results: [
+      { id: 42, container_number: 'DEMO-AZIZ-Z', container_type: '40 HC' },
+    ] })
+    return Response.json({ count: 26, results: [{ id: 9, container_number: 'DEMO-AZIZ-A' }] })
+  })
+  fresh()
+  click('Conteneur existant')
+  fireEvent.click(await screen.findByText('Suivant'))
+  await screen.findByText('Page 2 sur 2')
+  fill(/Rechercher un conteneur/, 'SC')
+  fill(/Rechercher un conteneur/, ' SC & # ')
+  expect(screen.queryByText('DEMO-AZIZ-A')).toBeNull()
+  fireEvent.click(await screen.findByText('DEMO-AZIZ-Z'))
+  expect(request.mock.calls.at(-1)?.[0]).toBe('/api/v1/containers/?page=1&search=SC+%26+%23')
+  fill(/N° de scellé/, 'DEMO-AZIZ-S')
+  click('Enregistrer le dossier')
+  await screen.findByText('Dossier enregistré avec succès')
+  expect(JSON.parse(String(request.mock.calls.at(-1)?.[1]?.body)).containers)
+    .toEqual([{ container_id: 42, seal_number: 'DEMO-AZIZ-S' }])
+})

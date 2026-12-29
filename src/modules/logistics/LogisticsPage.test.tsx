@@ -105,3 +105,68 @@ it('requires confirmation to delete an unlinked dossier as superuser', async () 
   await screen.findByText('Suppression effectuée.')
   expect(request.mock.calls.find(([, opts]) => opts?.method === 'DELETE')?.[0]).toBe('/api/v1/dossiers/4/')
 })
+
+const box = {
+  id: 39, container_number: 'DEMO-AZIZ-BOX', container_type: '40 HC',
+  created_at: '2026-01-01T23:30:00Z', booking_count: 2, status_label: 'Vide au dépôt',
+}
+const history = [1, 2].map(id => ({
+  id, booking_reference: 'DEMO-AZIZ-B' + id, dossier_reference: 'DEMO-AZIZ-D' + id,
+  customer_name: 'DEMO-AZIZ-Transit' + id, seal_number: id === 1 ? 'DEMO-AZIZ-Old' : '',
+  assigned_at: box.created_at,
+}))
+
+function containers(items = history) {
+  request.mockImplementation(async path => {
+    const url = String(path)
+    if (url.includes('booking-containers/')) return Response.json({ count: items.length, results: items })
+    if (url.includes('/containers/')) return url.includes('?') ? page(box) : Response.json(box)
+    return Response.json({ count: 0, results: [] })
+  })
+}
+
+it('finds an old seal and displays each booking with its own dossier, client and seal', async () => {
+  containers()
+  start(true, true, 'containers')
+  await screen.findByText(box.container_number)
+  fireEvent.change(screen.getByLabelText('Recherche globale'), { target: { value: ' Old ' } })
+  fireEvent.click(await screen.findByText(box.container_number))
+  const cards = await screen.findAllByRole('article')
+  expect(within(cards[0]).getByText('DEMO-AZIZ-Old').tagName).toBe('MARK')
+  expect(cards[0].textContent).toContain('DEMO-AZIZ-D1')
+  expect(cards[0].textContent).toContain('DEMO-AZIZ-Transit1')
+  expect(cards[1].textContent).toContain('Non renseigné')
+  expect(cards[1].textContent).toContain('DEMO-AZIZ-B2')
+  expect(screen.queryByText(/Modifier|Supprimer|Vide au dépôt/)).toBeNull()
+  expect(request.mock.calls.map(([url]) => url)).toContain('/api/v1/containers/?page=1&search=Old')
+  expect(request.mock.calls.map(([url]) => url)).toContain('/api/v1/booking-containers/?container=39&page=1')
+  expect(request.mock.calls.every(([, options]) => options?.method === 'GET')).toBe(true)
+})
+
+it('handles an unassigned container without asking for customer or transport data', async () => {
+  containers([])
+  start(false, false, 'containers')
+  fireEvent.click(await screen.findByText(box.container_number))
+  await screen.findByText('Aucun booking associé.')
+  expect(request.mock.calls.some(([url]) => /customers|operations|movements/.test(String(url)))).toBe(false)
+  click('Fermer la fiche')
+  expect(screen.queryByText('Fiche conteneur')).toBeNull()
+})
+
+it('paginates associations, retries a failed request and clears selection on tab change', async () => {
+  containers()
+  start(true, false, 'containers')
+  const item = await screen.findByText(box.container_number)
+  request.mockResolvedValueOnce(Response.json(box))
+  request.mockResolvedValueOnce(Response.json({ count: 26, results: history }))
+  fireEvent.click(item)
+  await screen.findByText('Page 1 sur 2')
+  request.mockResolvedValueOnce(Response.json({}, { status: 404 }))
+  click('Page suivante')
+  await screen.findByRole('alert')
+  expect(request.mock.calls.at(-1)?.[0]).toBe('/api/v1/booking-containers/?container=39&page=2')
+  click('Réessayer')
+  await screen.findByText('DEMO-AZIZ-Old')
+  fireEvent.click(screen.getByText('Dossiers'))
+  expect(screen.queryByText('Fiche conteneur')).toBeNull()
+})

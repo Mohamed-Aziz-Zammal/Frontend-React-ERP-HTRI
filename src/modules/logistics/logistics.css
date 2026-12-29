@@ -65,3 +65,25 @@
   .erp .log-refs svg { display: none; }
   .logistics .erp-heading { gap: 10px; }
 }
+
+.log-row.box-row { grid-template-columns: 1.7fr .75fr .8fr 90px 17px; }
+.box-label { display: none; }
+.box-detail h3 { margin-top: 20px; }
+.box-detail mark { background: #fff1b9; color: #433409; border-radius: 4px; padding: 1px 4px; }
+.box-booking { border: 1px solid #e0e8f3; border-radius: 10px; margin-top: 12px; padding: 14px; }
+.box-booking .log-line { color: #1d53b0; flex-wrap: wrap; }
+.box-booking strong, .box-booking p { display: flex; align-items: center; gap: 8px; }
+.box-booking small, .box-booking dt { color: var(--muted); font-size: 12px; }
+.box-detail .box-booking p { margin: 13px 0; color: #1d3557; font-size: 13px; }
+.box-booking dl { border-top: 1px solid var(--line); padding-top: 10px; display: grid; grid-template-columns: 1fr 1fr; gap: 9px; }
+.box-booking dd { font-weight: 700; font-size: 13px; margin-top: 3px; }
+.box-booking dl div + div { border-left: 1px solid var(--line); padding-left: 16px; }
+@container (max-width: 510px) {
+  button.log-row.box-row { grid-template-columns: 1fr 1fr 17px; }
+  .box-label { display: inline; }
+}
+@media (max-width: 560px) {
+  .log-tabs { gap: 4px; justify-content: space-between; flex-wrap: wrap; }
+  .log-tabs button { padding: 10px 1px; font-size: 12px; gap: 4px; }
+  .log-tabs svg { display: none; }
+}

@@ -2,7 +2,39 @@ import { useEffect, useState } from 'react'
 import { apiRequest } from '../../api/client'
 import { ApiError } from '../../api/errors'
 
-export type Tab = 'dossiers' | 'bookings'
+export type Tab = 'dossiers' | 'bookings' | 'containers'
+export interface ContainerRow {
+  id: number
+  container_number: string
+  container_type: string
+  booking_count: number
+  created_at: string
+}
+
+export interface Assignment {
+  id: number
+  booking_reference: string
+  dossier_reference: string
+  customer_name: string
+  seal_number: string
+  assigned_at: string
+}
+
+export function listPath(resource: Tab, page: number, query: string) {
+  const values = new URLSearchParams({ page: String(page) })
+  if (query) values.set('search', query)
+  return resource + '/?' + values
+}
+
+export function useSearchTerm(text: string) {
+  const [query, setQuery] = useState('')
+  useEffect(() => {
+    const timer = setTimeout(() => setQuery(text.trim()), 350)
+    return () => clearTimeout(timer)
+  }, [text])
+  return query === text.trim() ? query : null
+}
+
 interface Reference {
   id: number
   customer: number
@@ -49,10 +81,19 @@ export function explain(error: unknown, writing = false) {
     'Impossible de charger les données.'
 }
 
-function validPage(data: unknown) {
+function validPage(data: unknown, path: string) {
   if (!data || typeof data !== 'object' || !('count' in data) || !('results' in data)) return false
-  return Number.isSafeInteger(data.count) && Array.isArray(data.results) &&
-    data.results.every(item => Number.isSafeInteger(item?.id))
+  if (typeof data.count !== 'number' || !Number.isSafeInteger(data.count) || data.count < 0 ||
+      !Array.isArray(data.results)) return false
+  return data.results.every(item => {
+    if (!Number.isSafeInteger(item?.id)) return false
+    if (path.startsWith('containers/')) return typeof item.container_number === 'string'
+    if (path.startsWith('booking-containers/?container=')) {
+      return [item.booking_reference, item.dossier_reference, item.customer_name, item.seal_number,
+        item.assigned_at].every(value => typeof value === 'string')
+    }
+    return true
+  })
 }
 
 export function useResource<T>(path: string, version = 0): { data?: T; error?: string } {
@@ -65,7 +106,7 @@ export function useResource<T>(path: string, version = 0): { data?: T; error?: s
       if (signal.aborted) return
       try {
         const data = await apiRequest<T>(path, { signal })
-        if (!data || (path.includes('?') && !validPage(data))) {
+        if (!data || (path.includes('?') && !validPage(data, path))) {
           throw new Error('Réponse incomplète.')
         }
         if (!signal.aborted) setResult({ path, version, data })

@@ -1,7 +1,7 @@
-import { useEffect, useId, useState } from 'react'
-import { listContainers, type Resource } from './dossierEntry.api'
+import { useId, useState } from 'react'
+import type { Resource } from './dossierEntry.api'
 import { useCustomerSearch } from '../../customers/useCustomerSearch'
-import { failureMessage } from './dossierEntry.errors'
+import { listPath, pageSize, useResource, useSearchTerm, type ContainerRow, type Page } from '../logistics.api'
 import type { Choice, Selection } from './dossierEntry.types'
 
 type PickerProps = { onPick: (choice: Choice) => void }
@@ -38,52 +38,34 @@ function CustomerPicker({ onPick }: PickerProps) {
 function ContainerPicker({ onPick }: PickerProps) {
   const [page, setPage] = useState(1)
   const [version, setVersion] = useState(0)
-  const [data, setData] = useState<Awaited<ReturnType<typeof listContainers>>>()
-  const [error, setError] = useState('')
-  const [query, setQuery] = useState('')
-  useEffect(() => {
-    const controller = new AbortController()
-    const { signal } = controller
-    queueMicrotask(() => {
-      if (signal.aborted) return
-      listContainers(page, signal).then(result => {
-        if (!signal.aborted) setData(result)
-      }).catch(reason => { if (!signal.aborted) setError(failureMessage(reason)) })
-    })
-    return () => controller.abort()
-  }, [page, version])
-
-  function load(next: number) {
-    setQuery('')
-    setData(undefined)
-    setError('')
-    setPage(next)
-    setVersion(previous => previous + 1)
-  }
-
-  if (error) return <div className="erp-failure" role="alert">{error}
-    <button type="button" className="erp-btn" onClick={() => load(page)}>Réessayer</button>
-    {page > 1 && <button type="button" className="erp-btn" onClick={() => load(1)}>Première page</button>}
-  </div>
-  if (!data) return <p role="status">Chargement de la liste…</p>
-  if (!data.choices.length) return <p>Aucun conteneur enregistré.</p>
-  const choices = data.choices.filter(choice =>
-    (choice.name + ' ' + choice.details).toLowerCase().includes(query.trim().toLowerCase()))
+  const [text, setText] = useState('')
+  const query = useSearchTerm(text)
+  const path = query === null ? '' : listPath('containers', page, query)
+  const { data, error } = useResource<Page<ContainerRow>>(path, version)
+  const pages = Math.ceil((data?.count ?? 0) / pageSize)
   return <div className="entry-picker">
     <div className="erp-buttons">
-      <input type="search" value={query} aria-label="Filtrer cette page" placeholder="Filtrer cette page"
+      <input type="search" value={text} maxLength={254} aria-label="Rechercher un conteneur"
+        placeholder="N° conteneur, référence, client, scellé"
         onKeyDown={event => { if (event.key === 'Enter') event.preventDefault() }}
-        onChange={event => setQuery(event.target.value)} />
-      <button className="erp-btn" type="button" disabled={page === 1} onClick={() => load(page - 1)}>Précédent</button>
-      <span>Page {page} sur {data.pages}</span>
-      <button className="erp-btn" type="button" disabled={page === data.pages} onClick={() => load(page + 1)}>Suivant</button>
+        onChange={event => { setPage(1); setText(event.target.value) }} />
+      {pages > 1 && <>
+        <button className="erp-btn" type="button" disabled={page === 1} onClick={() => setPage(page - 1)}>Précédent</button>
+        <span>Page {page} sur {pages}</span>
+        <button className="erp-btn" type="button" disabled={page === pages} onClick={() => setPage(page + 1)}>Suivant</button>
+      </>}
     </div>
-    <div className="entry-results">
-      {choices.map(choice => <button key={choice.id} type="button" onClick={() => onPick(choice)}>
-        <b>{choice.name}</b><span>{choice.details || 'N° ' + choice.id}</span>
-      </button>)}
-      {!choices.length && <p>Aucun résultat sur cette page.</p>}
-    </div>
+    {error ? <div className="erp-failure" role="alert">{error}
+      <button type="button" className="erp-btn" onClick={() => setVersion(version + 1)}>Réessayer</button>
+      {page > 1 && <button type="button" className="erp-btn" onClick={() => setPage(1)}>Première page</button>}
+    </div> : !data ? <p role="status">Chargement de la liste…</p> :
+      <div className="entry-results" key={page}>
+        {data.results.map(({ id, container_number: name, container_type: details }) =>
+          <button key={id} type="button" onClick={() => onPick({ id, name, details })}>
+            <b>{name}</b><span>{details || 'N° ' + id}</span>
+          </button>)}
+        {!data.results.length && <p>{query ? 'Aucun conteneur trouvé.' : 'Aucun conteneur enregistré.'}</p>}
+      </div>}
   </div>
 }
 
