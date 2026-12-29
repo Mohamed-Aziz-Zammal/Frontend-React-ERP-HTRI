@@ -30,6 +30,8 @@ function SessionPanel() {
 }
 
 export default function App() {
+  const { status } = useAuth()
+  if (status === 'authenticated') return <AppRouter />
   return (
     <main className="auth-layout">
       <header className="brand-panel">

@@ -1,5 +1,6 @@
-import { LogOut } from 'lucide-react'
-import { Link, Navigate, Outlet, Route, Routes, useLocation } from 'react-router'
+import { Link, Navigate, Route, Routes, useLocation } from 'react-router'
+import { AppLayout } from '../layouts/AppLayout'
+import { Dashboard } from '../features/dashboard/Dashboard'
 import { ProtectedRoute } from '../auth/ProtectedRoute'
 import { canAccess, hasWorkspace, moduleRoutes, type ModuleRoute } from '../auth/permissions'
 import { useAuth } from '../auth/useAuth'
@@ -21,30 +22,6 @@ function LoginRoute() {
     !from.search.includes('#') ? from.search : ''
   const hash = restore && typeof from.hash === 'string' && from.hash.startsWith('#') ? from.hash : ''
   return <Navigate replace to={{ pathname, search, hash }} />
-}
-
-function Workspace() {
-  const auth = useAuth()
-
-  return (
-    <div>
-      <Outlet />
-      {auth.error && <p role="alert" className="error">{auth.error.message}</p>}
-      <button className="primary mt-8" disabled={!!auth.pending} onClick={auth.logout}>
-        <LogOut aria-hidden /> {auth.pending === 'logout' ? 'Déconnexion…' : 'Se déconnecter'}
-      </button>
-    </div>
-  )
-}
-
-function Dashboard() {
-  const { user } = useAuth()
-  return (
-    <>
-      <h1>Bienvenue</h1>
-      <p className="mt-3 wrap-anywhere">{user?.full_name.trim() || user?.username}</p>
-    </>
-  )
 }
 
 function ReturnLink() {
@@ -77,7 +54,7 @@ export function AppRouter() {
       <Route path="/" element={<Navigate to="/dashboard" replace />} />
       <Route path="/login" element={<LoginRoute />} />
       <Route element={<ProtectedRoute />}>
-        <Route element={<Workspace />}>
+        <Route element={<AppLayout />}>
           <Route path="/dashboard" element={<Dashboard />} />
           <Route path="/no-access" element={
             <>

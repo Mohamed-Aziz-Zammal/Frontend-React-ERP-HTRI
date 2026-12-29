@@ -1,0 +1,43 @@
+import { Boxes, ChartNoAxesCombined, ClipboardList, Container, Plus, Truck, Users, Wrench } from 'lucide-react'
+import { canAccess, moduleRoutes } from '../auth/permissions'
+import type { CurrentUser, BusinessRole } from '../auth/auth.types'
+
+const sections = [
+  { title: 'Gestion flotte', paths: ['/fleet', '/fleet/monitoring', '/maintenance'] },
+  { title: 'Transport', paths: ['/operations', '/operations/new'] },
+  { title: 'Clients & logistique', paths: ['/customers', '/logistics', '/inventory'] },
+]
+
+const items = {
+  '/customers': [Users, 'Consulter les fiches clients'],
+  '/logistics': [Container, 'Dossiers, réservations et conteneurs'],
+  '/operations': [ClipboardList, 'Consulter les bons de transport'],
+  '/operations/new': [Plus, 'Planifier un transport'],
+  '/fleet': [Truck, 'Véhicules, remorques et chauffeurs'],
+  '/fleet/monitoring': [ChartNoAxesCombined, 'Kilométrage, gasoil et péages'],
+  '/maintenance': [Wrench, 'Interventions, pneus et vidanges'],
+  '/inventory': [Boxes, 'Articles, fournisseurs et réceptions'],
+} as const
+
+export function navigation(user: CurrentUser) {
+  const links = moduleRoutes.filter(route => canAccess(user, route)).map(route => {
+    const [icon, description] = items[route.path as keyof typeof items]
+    return { ...route, icon, description }
+  })
+  const groups = sections.map(section => ({
+    title: section.title,
+    links: section.paths.flatMap(path => links.filter(link => link.path === path)),
+  })).filter(group => group.links.length > 0)
+  return { links, groups }
+}
+
+const roles: Record<BusinessRole, string> = {
+  data_entry: 'Agent de saisie', planner: 'Planificateur', dispatcher: 'Répartiteur', fleet_manager: 'Gestionnaire de parc',
+}
+
+export function profile(user: CurrentUser) {
+  const name = user.full_name.trim() || user.username
+  const initials = name.split(/\s+/).slice(0, 2).map(part => part[0]).join('').toUpperCase()
+  const role = user.is_superuser ? 'Superutilisateur' : user.roles.map(key => roles[key]).join(' · ') || 'Aucun rôle'
+  return { name, initials, role }
+}

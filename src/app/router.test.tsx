@@ -47,12 +47,12 @@ const path = () => screen.getByTestId('path').textContent
 it('waits for session verification and keeps the original route on network failure', async () => {
   const update = mount('/operations', { status: 'checking', user: null })
   expect(screen.queryByRole('form')).toBeNull()
-  expect(screen.queryByText('Opérations')).toBeNull()
+  expect(screen.queryByRole('heading', { name: 'Opérations' })).toBeNull()
   update({ status: 'unavailable', user: null })
   expect(path()).toBe('/operations')
   expect(screen.getByText('Réessayer')).toBeTruthy()
   update(connected(['planner']))
-  expect(await screen.findByText('Opérations')).toBeTruthy()
+  expect(await screen.findByRole('heading', { name: 'Opérations' })).toBeTruthy()
 })
 
 it('restores a protected destination after login and reapplies its permissions', async () => {
@@ -60,11 +60,11 @@ it('restores a protected destination after login and reapplies its permissions',
   await screen.findByText('Connexion')
   expect(path()).toBe('/login')
   update(connected(['dispatcher']))
-  await screen.findByText('Accès refusé')
+  await screen.findByRole('heading', { name: 'Accès refusé' })
   expect(path()).toBe('/operations/new')
-  expect(screen.queryByText('Nouvelle opération')).toBeNull()
+  expect(screen.queryByRole('heading', { name: 'Nouvelle opération' })).toBeNull()
   update(connected(['dispatcher', 'planner']))
-  expect(screen.getByText('Nouvelle opération')).toBeTruthy()
+  expect(screen.getByRole('heading', { name: 'Nouvelle opération' })).toBeTruthy()
   update(anonymous)
   await waitFor(() => expect(path()).toBe('/login'))
 })
@@ -72,14 +72,14 @@ it('restores a protected destination after login and reapplies its permissions',
 it.each(['https://example.test/', '//example.test/', '/login', '/missing', '/no-access'])(
   'ignores untrusted or looping destinations %s', async pathname => {
     mount('/login', connected(['planner']), { from: { pathname } })
-    await screen.findByText('Bienvenue')
+    await screen.findByRole('heading', { name: 'Tableau de bord' })
     expect(path()).toBe('/dashboard')
   },
 )
 
 it('sends roleless users to a dedicated page with logout and handles a new role', async () => {
   const update = mount('/fleet', connected([]))
-  await screen.findByText('Aucun rôle attribué')
+  await screen.findByRole('heading', { name: 'Aucun rôle attribué' })
   expect(path()).toBe('/no-access')
   expect(screen.getByText('Se déconnecter')).toBeTruthy()
   update(connected(['fleet_manager']))
@@ -91,20 +91,20 @@ it('clears the previous destination after explicit logout', async () => {
   update({ status: 'anonymous', user: null, signedOut: true })
   await screen.findByText('Connexion')
   update(connected(['planner']))
-  await screen.findByText('Bienvenue')
+  await screen.findByRole('heading', { name: 'Tableau de bord' })
   expect(path()).toBe('/dashboard')
 })
 
 it('opens the dashboard from root for a superuser without business roles', async () => {
   mount('/', connected([], true))
-  await screen.findByText('Bienvenue')
+  await screen.findByRole('heading', { name: 'Tableau de bord' })
   expect(path()).toBe('/dashboard')
 })
 
 it('keeps a missing page separate from a permission refusal', () => {
   mount('/missing', connected(['planner']))
   expect(screen.getByText('Page introuvable')).toBeTruthy()
-  expect(screen.queryByText('Accès refusé')).toBeNull()
+  expect(screen.queryByRole('heading', { name: 'Accès refusé' })).toBeNull()
 })
 
 it.each(moduleRoutes)('protects $path against anonymous access and allows superusers', async route => {
