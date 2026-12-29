@@ -76,10 +76,11 @@ it('retries failed requests without treating a network failure as zero', async (
   expect(screen.queryByRole('alert')).toBeNull()
 })
 
-it('requests one session check on concurrent replacement errors', async () => {
-  request.mockImplementation(async () => Response.json({ code: 'session_replaced' }, { status: 403 }))
+it('does not end a session on a business permission refusal', async () => {
+  request.mockImplementation(async () => Response.json({ code: 'permission_denied' }, { status: 403 }))
   const refresh = mount(['planner'])
-  await waitFor(() => expect(refresh).toHaveBeenCalledOnce())
+  await screen.findByRole('alert')
+  expect(refresh).not.toHaveBeenCalled()
 })
 
 it('uses Tunisian time and supports incomplete records', () => {

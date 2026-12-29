@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react'
 import { ArrowRight, ChevronRight, Plus, Printer, RefreshCw } from 'lucide-react'
 import { Link } from 'react-router'
-import { ApiError } from '../../api/errors'
 import type { CurrentUser } from '../../auth/auth.types'
 import { useAuth } from '../../auth/useAuth'
 import { navigation, profile } from '../../layouts/navigation'
@@ -41,7 +40,6 @@ function Distribution({ rows }: { rows: string[][] }) {
 }
 
 function Overview({ user }: { user: CurrentUser }) {
-  const { refresh } = useAuth()
   const [pages, setPages] = useState<Record<string, Page | null>>({})
   const [version, setVersion] = useState(0)
   const metrics = dashboardMetrics(user)
@@ -63,19 +61,14 @@ function Overview({ user }: { user: CurrentUser }) {
       for (const { endpoint } of dashboardMetrics(user)) {
         loadPage(endpoint, signal).then(data => {
           if (!signal.aborted) setPages(current => ({ ...current, [endpoint]: data }))
-        }).catch(error => {
+        }).catch(() => {
           if (signal.aborted) return
-          if (error instanceof ApiError && error.requiresLogin) {
-            controller.abort()
-            void refresh()
-            return
-          }
           setPages(current => ({ ...current, [endpoint]: null }))
         })
       }
     })
     return () => controller.abort()
-  }, [user, version, refresh])
+  }, [user, version])
 
   const empty = page === undefined ? 'Chargement…' : page === null ? 'Données indisponibles.' : 'Aucune donnée à afficher.'
   const failed = Object.values(pages).includes(null)

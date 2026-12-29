@@ -1,5 +1,13 @@
 import { ApiError } from './errors.ts'
 
+type SessionListener = (error: ApiError) => void
+const listeners = new Set<SessionListener>()
+
+export function onSessionRejection(listener: SessionListener) {
+  listeners.add(listener)
+  return () => { listeners.delete(listener) }
+}
+
 type Options = { signal?: AbortSignal } & (
   | { method?: 'GET'; body?: never }
   | { method: 'POST' | 'PUT' | 'PATCH' | 'DELETE'; body?: unknown }
@@ -36,6 +44,9 @@ export async function apiRequest<T>(path: string, options: Options = {}): Promis
   }
 
   const { method = 'GET', signal } = options
+  // Never deliver a late response to the next account's subscriber.
+  const observers = route === 'me/' || route.startsWith('auth/') && route !== 'auth/activity/'
+    ? [] : [...listeners]
   signal?.throwIfAborted()
   const headers = new Headers({ Accept: 'application/json' })
   const body = JSON.stringify(options.body)
@@ -65,6 +76,14 @@ export async function apiRequest<T>(path: string, options: Options = {}): Promis
     }
   }
   // Never replay a write automatically, even after a CSRF failure.
-  if (!response.ok) throw ApiError.fromResponse(response, payload)
+  if (!response.ok) {
+    const error = ApiError.fromResponse(response, payload)
+    if (error.requiresLogin && !signal?.aborted) {
+      for (const observer of observers) {
+        if (listeners.has(observer)) observer(error)
+      }
+    }
+    throw error
+  }
   return payload as T
 }

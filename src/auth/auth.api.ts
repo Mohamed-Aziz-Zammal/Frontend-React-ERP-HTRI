@@ -34,3 +34,8 @@ export async function signOut(signal: AbortSignal) {
   const result = await apiRequest<unknown>('auth/logout/', { method: 'POST', signal })
   if (result !== undefined) throw invalidResponse()
 }
+
+export async function recordActivity(signal: AbortSignal) {
+  const result = await apiRequest<unknown>('auth/activity/', { method: 'POST', signal })
+  if (result !== undefined) throw invalidResponse()
+}
