@@ -4,7 +4,7 @@ import { ApiError } from '../../api/errors'
 import type { CurrentUser } from '../../auth/auth.types'
 import { profile } from '../../layouts/navigation'
 import { format, loadPage, type Page } from './data'
-import { DossierDraft } from './DossierDraft'
+import { DossierEntryForm } from '../../modules/logistics/dossier-entry/DossierEntryForm'
 import './data-entry.css'
 
 const cards = [
@@ -62,6 +62,9 @@ function Sample({ result, limit, order, children }: {
 export function DataEntryDashboard({ user }: { user: CurrentUser }) {
   const [active, setActive] = useState<Card>(cards[2])
   const [draft, setDraft] = useState(false)
+  const [started, setStarted] = useState(false)
+  const [saving, setSaving] = useState(false)
+  const [formKey, setFormKey] = useState(0)
   const { pages, refresh } = usePages()
   const failures = resources.filter(key => typeof pages[key] === 'string')
   return <div className="entry">
@@ -70,19 +73,23 @@ export function DataEntryDashboard({ user }: { user: CurrentUser }) {
       <div className="erp-buttons">
         {!draft && <button className="erp-btn" onClick={() => window.print()}><Printer />Imprimer</button>}
         <button className="erp-btn" onClick={refresh}><RefreshCw />Actualiser</button>
-        <button className="erp-btn blue" aria-expanded={draft} aria-controls="draft" onClick={() => setDraft(!draft)}>
-          <FilePenLine />{draft ? 'Masquer le brouillon' : 'Préparer un dossier'}
+        <button className="erp-btn blue" aria-expanded={draft} aria-controls="draft" disabled={saving} onClick={() => { setStarted(true); setDraft(!draft) }}>
+          <FilePenLine />{draft ? 'Masquer la fiche' : 'Préparer un dossier'}
         </button>
       </div>
     </div>
-    <div id="draft" hidden={!draft}><DossierDraft /></div>
+    <div id="draft" hidden={!draft}>
+      {started && <DossierEntryForm key={formKey} onSaved={refresh} onBusy={setSaving}
+        onCancel={() => { setStarted(false); setDraft(false) }}
+        onRestart={() => setFormKey(key => key + 1)} />}
+    </div>
     <div className="erp-welcome">
       <svg className="entry-port" aria-hidden="true" viewBox="0 0 330 120" fill="none" stroke="currentColor">
         <path d="M0 110H330M35 110V85H68V55H95V85H128V110M68 85H95M142 110V20H165V110M85 35H289V43H85ZM85 35L142 13H165L289 35M150 13V3M154 13V3M142 43L165 73H142L165 43M239 43V62L218 72H260L245 62V43M198 72H280V96H198Z" />
         {Array.from({ length: 12 }, (_, i) => <path key={i} d={'M' + (205 + i * 6) + ' 75v18'} />)}
       </svg>
       <div><b>Bonjour, {profile(user).name}</b><p>{today.format()}</p></div>
-      <span>Registres en lecture seule</span>
+      <span>Saisie des dossiers</span>
     </div>
     {failures.length > 0 && <div className="erp-failure" role="alert">
       <div>{failures.map(key => <p key={key}>{cards.find(card => card.key === key)?.label ?? 'Affectations'} · {String(pages[key])}</p>)}</div>

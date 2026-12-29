@@ -1,0 +1,164 @@
+// @vitest-environment jsdom
+import { afterEach, expect, it, vi } from 'vitest'
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { DossierEntryForm } from './DossierEntryForm'
+import { fieldErrors } from './dossierEntry.errors'
+import { onSessionRejection } from '../../../api/client'
+
+const request = vi.fn<typeof fetch>()
+const click = (label: string) => fireEvent.click(screen.getByText(label))
+function fill(label: RegExp, value: string, index = 0) {
+  fireEvent.change(screen.getAllByLabelText(label)[index], { target: { value } })
+}
+const receipt = {
+  customer: { name: 'DEMO-AZIZ-New' }, dossier: { id: 8, dossier_reference: 'DEMO-AZIZ-D' },
+  booking: { booking_reference: 'DEMO-AZIZ-B' },
+  booking_containers: [{ id: 4, container_number: 'DEMO-AZIZ-N' }],
+}
+
+function mount() {
+  vi.stubGlobal('fetch', request)
+  document.cookie = 'csrftoken=DEMO-AZIZ-token'
+  const saved = vi.fn()
+  render(<DossierEntryForm onSaved={saved} onCancel={vi.fn()} onRestart={vi.fn()} onBusy={vi.fn()} />)
+  fill(/Référence dossier/, 'DEMO-AZIZ-D')
+  fill(/Référence booking/, 'DEMO-AZIZ-B')
+  fill(/N° conteneur/, 'DEMO-AZIZ-N')
+  return saved
+}
+
+function fresh() {
+  const saved = mount()
+  click('Nouveau client')
+  fill(/Nom du client/, 'DEMO-AZIZ-New')
+  return saved
+}
+
+afterEach(() => {
+  cleanup()
+  vi.unstubAllGlobals()
+  request.mockReset()
+  document.cookie = 'csrftoken=; Max-Age=0'
+})
+
+it('sends one CSRF protected request and keeps a confirmed receipt until restart', async () => {
+  let resolve!: (response: Response) => void
+  request.mockReturnValue(new Promise(done => { resolve = done }))
+  const saved = fresh()
+  click('Enregistrer le dossier')
+  expect(screen.getByText('Enregistrement en cours…').closest('fieldset')?.disabled).toBe(true)
+  fireEvent.submit(document.querySelector('form')!)
+  await waitFor(() => expect(request).toHaveBeenCalledTimes(1))
+  const [url, options] = request.mock.calls[0]
+  expect(url).toBe('/api/v1/dossiers/complete/')
+  expect(options?.method).toBe('POST')
+  expect(new Headers(options?.headers).get('X-CSRFToken')).toBe('DEMO-AZIZ-token')
+  expect(JSON.parse(String(options?.body))).toEqual({
+    customer: { name: 'DEMO-AZIZ-New', code: '', email: '', address: '', phone: '' },
+    dossier_reference: 'DEMO-AZIZ-D', booking_reference: 'DEMO-AZIZ-B',
+    containers: [{ container: { container_number: 'DEMO-AZIZ-N', container_type: '' }, seal_number: '' }],
+  })
+  resolve(Response.json(receipt, { status: 201 }))
+  await screen.findByText('Dossier enregistré avec succès')
+  expect(saved).toHaveBeenCalledOnce()
+  expect(screen.queryByText('Enregistrer le dossier')).toBeNull()
+})
+
+it('chooses existing records across pages and sends mixed lines without editing the originals', async () => {
+  request.mockImplementation(async url => {
+    if (String(url).includes('complete/')) return Response.json({ 'containers.1': ['Erreur de ligne'] }, { status: 400 })
+    const customer = String(url).includes('customers')
+    const results = customer ? [{ id: 28, name: 'DEMO-AZIZ-C' }] : [{ id: 31, container_number: 'DEMO-AZIZ-X' }]
+    return Response.json({ count: 26, results })
+  })
+  mount()
+  fireEvent.click(await screen.findByText('Suivant'))
+  fireEvent.click(await screen.findByText('DEMO-AZIZ-C'))
+  click('Ajouter un conteneur')
+  fireEvent.click(screen.getAllByText('Conteneur existant')[1])
+  fireEvent.click(await screen.findByText('DEMO-AZIZ-X'))
+  fill(/N° de scellé/, 'DEMO-AZIZ-S', 1)
+  click('Enregistrer le dossier')
+  expect((await screen.findByText('Erreur de ligne')).closest('fieldset')?.textContent).toContain('Conteneur 2')
+  expect(request.mock.calls[1][0]).toBe('/api/v1/customers/?page=2')
+  const body = JSON.parse(String(request.mock.calls.at(-1)?.[1]?.body))
+  expect(body.customer_id).toBe(28)
+  expect(body.customer).toBeUndefined()
+  expect(body.containers[1]).toEqual({ container_id: 31, seal_number: 'DEMO-AZIZ-S' })
+})
+
+it('rejects an unselected client and duplicate numbers before a write', async () => {
+  request.mockImplementation(async () => Response.json({ count: 0, results: [] }))
+  mount()
+  await screen.findByText('Aucun client enregistré.')
+  click('Ajouter un conteneur')
+  fill(/N° conteneur/, ' DEMO-AZIZ-N ', 1)
+  click('Enregistrer le dossier')
+  expect(screen.getByText('Sélectionnez un client.')).toBeTruthy()
+  expect(screen.getByText(/figure déjà/)).toBeTruthy()
+  expect(request).toHaveBeenCalledTimes(1)
+})
+
+it('maps DRF and Django field, row and general validation messages', () => {
+  expect(fieldErrors({
+    code: ['Code utilisé'], customer: { email: ['Invalide'] }, non_field_errors: ['Refus'],
+    containers: [{ container: { container_number: ['Numéro invalide'] } }, { non_field_errors: ['Doublon'] }],
+    'containers.2': ['Erreur'],
+  })).toEqual({ 'customer.code': 'Code utilisé', 'customer.email': 'Invalide', form: 'Refus',
+    'containers.0.container.container_number': 'Numéro invalide', 'containers.1': 'Doublon', 'containers.2': 'Erreur' })
+})
+
+it.each([
+  [400, { dossier_reference: ['Référence déjà utilisée'] }, /Référence déjà utilisée/],
+  [403, { code: 'permission_denied' }, /Accès refusé/],
+  [403, { code: 'csrf_failed' }, /Vérification de sécurité/],
+  [403, { code: 'session_expired' }, /Session expirée/],
+  [404, {}, /Ressource introuvable/],
+  [0, {}, /Enregistrement non confirmé/],
+  [201, {}, /Enregistrement non confirmé/],
+] as const)('keeps inputs and never replays an unsuccessful or ambiguous response %s %j', async (status, data, message) => {
+  const rejected = vi.fn()
+  const unsubscribe = onSessionRejection(rejected)
+  try {
+    request.mockImplementation(async () => {
+      if (!status) throw new TypeError()
+      return Response.json(data, { status })
+    })
+    const saved = fresh()
+    click('Enregistrer le dossier')
+    await screen.findByText(message)
+    expect(screen.getByDisplayValue('DEMO-AZIZ-D')).toBeTruthy()
+    expect(saved).not.toHaveBeenCalled()
+    expect(request).toHaveBeenCalledOnce()
+    expect(rejected).toHaveBeenCalledTimes('code' in data && data.code === 'session_expired' ? 1 : 0)
+  } finally { unsubscribe() }
+})
+
+
+it('requires confirmation before a manual retry after an unknown outcome', async () => {
+  const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false)
+  try {
+    request.mockRejectedValueOnce(new TypeError()).mockResolvedValueOnce(Response.json(receipt, { status: 201 }))
+    fresh()
+    click('Enregistrer le dossier')
+    await screen.findByText(/Enregistrement non confirmé/)
+    click('Enregistrer le dossier')
+    expect(confirm).toHaveBeenCalledOnce()
+    expect(request).toHaveBeenCalledOnce()
+    confirm.mockReturnValue(true)
+    click('Enregistrer le dossier')
+    await screen.findByText('Dossier enregistré avec succès')
+    expect(request).toHaveBeenCalledTimes(2)
+  } finally { confirm.mockRestore() }
+})
+
+it('retries a failed list and limits filtering to the visible page', async () => {
+  request.mockRejectedValueOnce(new TypeError()).mockResolvedValueOnce(
+    Response.json({ count: 26, results: [{ id: 7, name: 'DEMO-AZIZ-A' }] }))
+  mount()
+  fireEvent.click(await screen.findByText('Réessayer'))
+  await screen.findByText('DEMO-AZIZ-A')
+  fill(/Filtrer cette page/, 'DEMO-AZIZ-B')
+  expect(screen.getByText('Aucun résultat sur cette page.')).toBeTruthy()
+  expect(request).toHaveBeenCalledTimes(2)
+})

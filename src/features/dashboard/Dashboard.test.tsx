@@ -136,6 +136,7 @@ it('keeps the multi-container worksheet in memory without sending a business wri
   mount(['data_entry'])
   await waitFor(() => expect(request).toHaveBeenCalledTimes(5))
   fireEvent.click(screen.getByText('Préparer un dossier'))
+  fireEvent.click(screen.getByText('Nouveau client'))
   fireEvent.click(screen.getByText('Ajouter un conteneur'))
   for (const label of [/Nom du client/, /Référence dossier/, /Référence booking/, /N° conteneur/]) {
     for (const input of screen.getAllByLabelText(label)) fireEvent.change(input, { target: { value: 'DEMO-AZIZ-1' } })
@@ -143,7 +144,7 @@ it('keeps the multi-container worksheet in memory without sending a business wri
   fireEvent.click(screen.getByText('Imprimer le brouillon'))
   expect(print).not.toHaveBeenCalled()
   fireEvent.change(screen.getAllByLabelText(/N° conteneur/)[1], { target: { value: 'DEMO-AZIZ-2' } })
-  fireEvent.click(screen.getByText('Masquer le brouillon'))
+  fireEvent.click(screen.getByText('Masquer la fiche'))
   fireEvent.click(screen.getByText('Préparer un dossier'))
   expect(screen.getByDisplayValue('DEMO-AZIZ-2')).toBeTruthy()
   fireEvent.click(screen.getByText('Imprimer le brouillon'))
@@ -153,4 +154,31 @@ it('keeps the multi-container worksheet in memory without sending a business wri
   expect(request).toHaveBeenCalledTimes(5)
   expect(request.mock.calls.every(([, options]) => options?.method === 'GET')).toBe(true)
   print.mockRestore()
+})
+
+it('refreshes all five resources on save and starts the next dossier empty', async () => {
+  document.cookie = 'csrftoken=DEMO-AZIZ-token'
+  try {
+    request.mockImplementation(async (url, options) => {
+      if (options?.method === 'POST') return Response.json({
+        customer: { name: 'DEMO-AZIZ-X' }, dossier: { id: 1, dossier_reference: 'DEMO-AZIZ-X' },
+        booking: { booking_reference: 'DEMO-AZIZ-X' }, booking_containers: [{ id: 1, container_number: 'DEMO-AZIZ-X' }],
+      }, { status: 201 })
+      return Response.json({ count: String(url).includes('?') ? 0 : 2, results: [] })
+    })
+    mount(['data_entry'])
+    await waitFor(() => expect(request).toHaveBeenCalledTimes(5))
+    fireEvent.click(screen.getByText('Préparer un dossier'))
+    fireEvent.click(screen.getByText('Nouveau client'))
+    for (const label of [/Nom du client/, /Référence dossier/, /Référence booking/, /N° conteneur/]) {
+      fireEvent.change(screen.getByLabelText(label), { target: { value: 'DEMO-AZIZ-X' } })
+    }
+    fireEvent.click(screen.getByText('Enregistrer le dossier'))
+    await screen.findByText('Dossier enregistré avec succès')
+    await waitFor(() => expect(request.mock.calls.slice(-5).map(([url]) => url))
+      .toEqual(request.mock.calls.slice(0, 5).map(([url]) => url)))
+    fireEvent.click(screen.getByText('Nouveau dossier'))
+    await screen.findByText('Aucun client enregistré.')
+    expect(screen.queryByDisplayValue('DEMO-AZIZ-X')).toBeNull()
+  } finally { document.cookie = 'csrftoken=; Max-Age=0' }
 })
