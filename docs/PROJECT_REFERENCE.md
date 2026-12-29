@@ -38,7 +38,7 @@ src/
 │       ├── Dashboard.tsx
 │       └── data.ts
 ├── modules/
-│   ├── customers/ (+)
+│   ├── customers/
 │   ├── logistics/
 │   │   └── dossier-entry/
 │   ├── operations/ (+)
@@ -67,6 +67,7 @@ src/
 |---|---|
 | `/login` | صفحة Design C بالبريد وكلمة المرور. يحدد الخادم الحساب والأدوار. |
 | `/` و`/dashboard` | لدور Agent de saisie المنفرد لوحة متخصّصة (§5). لبقية الحسابات ذات الصلاحية لوحة مشتركة تتغيّر بياناتها حسب الصلاحيات. تعرض أربع بطاقات، رسماً للصفحة الأولى وجدولاً لأوّل خمسة سجلات في اللوحة المشتركة. |
+| `/customers` | قائمة الحرفاء والبحث والفيشة والتعديل. الحذف للمستخدم الفائق وحده. |
 | `/no-access` | حساب متصل دون مساحة عمل. يمكنه تسجيل الخروج. |
 | رابط محمي | يعود المستخدم بعد الدخول إلى وجهة داخلية معروفة. يظهر «Accès refusé» عند غياب الصلاحية. |
 | رابط غير معروف | تظهر «Page introuvable». |
@@ -75,7 +76,7 @@ src/
 
 ## 4. الهدف لكل دور
 
-الشاشات التخصّصية التالية مقترحة. المسارات الثمانية محجوزة حالياً بصفحات مؤقتة. يُستعمل رابط واحد للوحة وتُحدّد الأولويات حسب العمل، دون تخصيص برمجي لشخص بعينه.
+الشاشات التخصّصية التالية مقترحة. صفحة Clients مفعّلة. بقيت سبع صفحات مؤقّتة. يُستعمل رابط واحد للوحة وتُحدّد الأولويات حسب العمل، دون تخصيص برمجي لشخص بعينه.
 
 | الدور | الروابط المتاحة حالياً | محتوى اللوحة المقترح |
 |---|---|---|
@@ -107,17 +108,29 @@ src/
 
 ### Phase 4 — Step 3 · التسجيل من فيشة واحدة
 
-تعرض [لوحة الإدخال](../src/features/dashboard/DataEntryDashboard.tsx) زرّ **Préparer un dossier** لدور `data_entry` المنفرد دون المستخدم الفائق. تحافظ بقية الأدوار والحسابات المتعدّدة والمستخدم الفائق على اللوحة المشتركة. يبقى الحساب دون دور على `/no-access`. ما زالت روابط Clients وLogistique المستقلّة مؤقّتة.
+تعرض [لوحة الإدخال](../src/features/dashboard/DataEntryDashboard.tsx) زرّ **Préparer un dossier** لدور `data_entry` المنفرد دون المستخدم الفائق. تحافظ بقية الأدوار والحسابات المتعدّدة والمستخدم الفائق على اللوحة المشتركة. يبقى الحساب دون دور على `/no-access`. رابط Logistique مؤقّت. تفتح معاينة الحرفاء القائمة الكاملة عبر Voir tous les clients.
 
 تجلب اللوحة الصفحات الأولى للحرفاء والملفات والحجوزات والحاويات وروابطها. تعرض البطاقات `count` وأوّل خمسة سجلات عند اختيار البطاقة، بدءاً بأحدث الحجوزات. تُرتّب الملفات بالأحدث والحرفاء بالاسم والحاويات بالرقم. تعرض اللوحة آخر أربع علاقات مع الرقم والنوع والختم وتاريخ الربط بتوقيت تونس. لا متابعة لحالات النقل ولا طلب للحركات.
 
-حلّت [DossierEntryForm](../src/modules/logistics/dossier-entry/DossierEntryForm.tsx) محلّ المسودّة المؤقّتة. يختار الموظف حريفاً موجوداً أو يدخل حريفاً جديداً، ثم يحدّد مرجعي الملف والحجز وسطر حاوية واحداً على الأقل. لكل سطر حاوية جديدة أو موجودة وختم اختياري. يعرض [RecordSelector](../src/modules/logistics/dossier-entry/RecordSelector.tsx) صفحات Django من 25 عنصراً. يفلتر Filtrer cette page الصفحة المعروضة فقط. يعود المؤشّر إلى الصفحة الأولى عند فتح الاختيار من جديد. لا تعديل للسجلات الموجودة في هذه الفيشة. تواريخ الإنشاء من الخادم.
+حلّت [DossierEntryForm](../src/modules/logistics/dossier-entry/DossierEntryForm.tsx) محلّ المسودّة المؤقّتة. يختار الموظف حريفاً موجوداً أو يدخل حريفاً جديداً، ثم يحدّد مرجعي الملف والحجز وسطر حاوية واحداً على الأقل. لكل سطر حاوية جديدة أو موجودة وختم اختياري. يعرض [RecordSelector](../src/modules/logistics/dossier-entry/RecordSelector.tsx) صفحات Django من 25 عنصراً. يستعمل اختيار الحريف البحث في كامل القائمة. يخصّ Filtrer cette page الحاويات المعروضة في الصفحة فقط. يعود المؤشّر إلى الصفحة الأولى عند فتح الاختيار من جديد. لا تعديل للسجلات الموجودة في هذه الفيشة. تواريخ الإنشاء من الخادم.
 
 يرسل [dossierEntry.api.ts](../src/modules/logistics/dossier-entry/dossierEntry.api.ts) عبر عميل API الحالي طلب `POST /api/v1/dossiers/complete/` واحداً بجلسة Django وCSRF. راجع [عقد الخادم](../../HTRI_ERP/docs/PROJECT_REFERENCE.md) §6.9 للأسماء والقيود واختيار المعرّف أو البيانات الجديدة. يمنع النموذج تكرار نفس الرقم بعد حذف الفراغات الطرفية ويعطّل الحقول أثناء الحفظ. بعد التأكيد يُعرض وصل قابل للطباعة ببيانات الخادم وتُعاد قراءة الموارد الخمسة. يبدأ Nouveau dossier فيشة فارغة. يتطلب Annuler تأكيداً. تبقى طباعة المسودّة منفصلة عن الحفظ.
 
 تربط [معالجة الأخطاء](../src/modules/logistics/dossier-entry/dossierEntry.errors.ts) رسائل الحقول المتداخلة وأخطاء الموديل وأخطاء السطور مثل `containers.1` بالسطر الثاني. تبقى القيم في الذاكرة عند فشل الحفظ ما دامت الفيشة مفتوحة في الجلسة نفسها. عند غموض النتيجة لا توجد إعادة إرسال آلية، ويلزم التثبّت قبل إعادة المحاولة يدوياً. لم يُضف مفتاح لمنع التكرار في الخادم. لا يحفظ إخفاء الفيشة شيئاً في التخزين الدائم. مغادرة الصفحة أو إعادة تحميلها أو انتهاء الجلسة أو تبديل الحساب يفقد المدخلات غير المسجّلة. يستمرّ التحقّق المركزي من الجلسة.
 
 نجحت فحوص TypeScript وOxlint وبناء الإنتاج و99 اختباراً في 7 ملفات. اختُبر التسجيل الفعلي بحساب وقاعدة معزولين، بما في ذلك رفض تكرار المرجع والتصحيح والطباعة. راجع [الحالة الحالية](CURRENT_STATE.md) للتفاصيل.
+
+### Phase 4 — Step 4B · Gestion des clients
+
+تستعمل [صفحة Clients](../src/modules/customers/CustomersPage.tsx) المسار المحمي /customers. تظهر لدور data_entry ولو ضمن أدوار متعدّدة وللمستخدم الفائق. تتحقّق الصفحة من الإذن قبل طلب البيانات وتُعاد تهيئتها عند تغيّر الحساب أو الأدوار. الوصول عبر القائمة الجانبية أو Voir tous les clients من معاينة الحرفاء. لا تغادر فيشة ملف غير محفوظة لمجرّد البحث عن حريف، فالاختيار داخلها يدعم البحث نفسه.
+
+ينتظر [useCustomerSearch](../src/modules/customers/useCustomerSearch.ts) 350 مللي ثانية بعد إدخال النص ويلغي الطلب السابق. تُرسل search وpage إلى GET customers/ وفق [عقد Django §6.9](../../HTRI_ERP/docs/PROJECT_REFERENCE.md). تشمل المطابقة الاسم والكود والهاتف والبريد على كامل القائمة، وتعمل أيضاً لأرقام الهواتف دون فواصل. تُعرض 25 نتيجة في الصفحة كحدّ أقصى. يبدأ البحث الجديد من الصفحة الأولى. يظهر عدد المطابقات، وتُغلق الفيشة السابقة عند البحث أو تبديل الصفحة.
+
+يطلب اختيار صفّ GET customers/{id}/. تظهر الفيشة إلى جانب القائمة أو فوقها على الشاشات الضيّقة. يعرض تاريخ الإنشاء بتوقيت تونس. لا يرسل Annuler أي تعديل. يرسل Enregistrer حقول name وcode وphone وemail وaddress كاملة عبر PUT مع CSRF. تبقى القيم عند رفض التعديل وتظهر أخطاء الحقول. بعد النجاح تتحدّث الفيشة وتُعاد قراءة الصفحة الأولى مع البحث الحالي. الإنشاء ضمن فيشة الملف. لا توجد آلية للكشف عن تعديل متزامن بواسطة مستخدم آخر.
+
+لا يظهر Supprimer le client إلا للمستخدم الفائق، ويتطلب تأكيداً باسم الحريف ورمزه أو معرّفه. يمنع Django حذف الحريف المرتبط ويعرض الحوار سبب الرفض. بعد نجاح DELETE تغلق الفيشة وتُحدّث القائمة، مع الرجوع صفحة عند حذف آخر نتيجة في صفحة تالية.
+
+نجحت فحوص TypeScript وOxlint وبناء الإنتاج و109 اختبارات في 8 ملفات. شملت تجربة Chrome مع Django وPostgreSQL معزولة البحث والتعديل والتحقّق من الحقول وتسجيل ملف والحذف المحمي والمسموح. تفاصيل الاختبارات في [الحالة الحالية](CURRENT_STATE.md).
 
 ## 6. طريقة العمل في كل محادثة
 
@@ -128,6 +141,6 @@ src/
 5. اختبر التحميل والفراغ والأخطاء وإعادة المحاولة ورفض الصلاحية والجلسة المنتهية، والرابط المباشر وتعدّد الأدوار والهاتف. عند الكتابة اختبر أخطاء الحقول وCSRF. استعمل حسابات اختبار معزولة.
 6. شغّل فحوص README. حدّث هذا المرجع للسلوك المنجز وCURRENT_STATE.md للمهمّة التالية. عند تعديل الخادم حدّث مرجعه أيضاً. اذكر الفحوص الفعلية والحدود ورسالة Commit لكل مستودع تغيّر. يتولى صاحب المشروع Commit وPush من VS Code.
 
-## 7. برومبت محادثة جديدة — Phase 4 / Step 4
+## 7. برومبت محادثة جديدة — Phase 4 / Step 5
 
-Continue HTRI ERP Phase 4 Step 4. Reply in Tunisian Arabic, use French labels and English code. Read AGENTS.md and the frontend reference §5 plus Django §6.9. Plan the Clients list and detail screen using the existing API and permissions. Keep the unified dossier entry flow intact. Distinguish current-page filtering from server-wide search. Show the plan and files before implementation. No backend changes, real accounts, commits or pushes.
+Continue HTRI ERP Phase 4 Step 5 in Tunisian Arabic with French UI labels and English code. Read AGENTS.md, both CURRENT_STATE.md files and the relevant reference sections. Inspect Django relationships, permissions and actual APIs for dossiers, bookings and container links. Plan the Logistique list and detail views. Preserve Clients and unified dossier entry. Identify missing search or filtering before implementation. Present the design, plan and affected files for approval. No real accounts, commits or pushes.

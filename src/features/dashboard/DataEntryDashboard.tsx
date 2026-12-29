@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { ArrowDownRight, Check, Container, FilePenLine, FolderOpen, Printer, RefreshCw, Ship, Users } from 'lucide-react'
+import { Link } from 'react-router'
 import { ApiError } from '../../api/errors'
 import type { CurrentUser } from '../../auth/auth.types'
 import { profile } from '../../layouts/navigation'
@@ -110,7 +111,10 @@ export function DataEntryDashboard({ user }: { user: CurrentUser }) {
     </div>
     <div className="entry-grid">
       <section className="erp-panel" id="entry-preview" aria-live="polite">
-        <h2>{active.title}</h2>
+        <div className="entry-preview-heading">
+          <h2>{active.title}</h2>
+          {active.key === 'customers' && <Link to="/customers">Voir tous les clients</Link>}
+        </div>
         <Sample result={pages[active.key]} limit={5} order={active.order}>{rows =>
           <div className="erp-table" tabIndex={0} role="region" aria-label={active.title}>
             <table><thead><tr>{active.columns.map(label => <th key={label}>{label}</th>)}</tr></thead>

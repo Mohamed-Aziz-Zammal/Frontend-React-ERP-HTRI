@@ -126,3 +126,16 @@ it.each(Object.keys(expected) as BusinessRole[])('matches Django permissions for
   const visible = moduleRoutes.filter(route => canAccess(account([role]), route))
   expect(visible.map(route => route.path)).toEqual(expected[role])
 })
+
+it('denies the client route to a planner and allows combined data entry roles', async () => {
+  const request = vi.fn(async () => Response.json({ count: 0, results: [] }))
+  vi.stubGlobal('fetch', request)
+  try {
+    const update = mount('/customers', connected(['planner']))
+    expect(await screen.findByRole('heading', { name: 'Accès refusé' })).toBeTruthy()
+    expect(request).not.toHaveBeenCalled()
+    update(connected(['planner', 'data_entry']))
+    await screen.findByText('Aucun client enregistré.')
+    expect(request).toHaveBeenCalledOnce()
+  } finally { vi.unstubAllGlobals() }
+})

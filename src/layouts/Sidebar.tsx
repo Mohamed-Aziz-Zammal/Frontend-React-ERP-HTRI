@@ -37,7 +37,7 @@ export function Sidebar({ user, compact, close }: {
               }>{group.title}<ChevronDown /></button>
               {open && group.links.map(({ path, title, icon: Icon }) => (
                 <NavLink key={path} end to={path} onClick={close} title={title} aria-label={title}>
-                  <Icon /><span className="wide">{title}</span>{isDataEntryOnly(user) && <small className="wide ml-auto">À venir</small>}
+                  <Icon /><span className="wide">{title}</span>{isDataEntryOnly(user) && path !== '/customers' && <small className="wide ml-auto">À venir</small>}
                 </NavLink>
               ))}
             </div>

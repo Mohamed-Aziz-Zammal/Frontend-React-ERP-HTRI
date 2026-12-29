@@ -152,13 +152,15 @@ it('requires confirmation before a manual retry after an unknown outcome', async
   } finally { confirm.mockRestore() }
 })
 
-it('retries a failed list and limits filtering to the visible page', async () => {
+it('retries a failed list and searches across all customer pages', async () => {
   request.mockRejectedValueOnce(new TypeError()).mockResolvedValueOnce(
-    Response.json({ count: 26, results: [{ id: 7, name: 'DEMO-AZIZ-A' }] }))
+    Response.json({ count: 26, results: [{ id: 7, name: 'DEMO-AZIZ-A' }] })).mockResolvedValueOnce(
+    Response.json({ count: 0, results: [] }))
   mount()
   fireEvent.click(await screen.findByText('Réessayer'))
   await screen.findByText('DEMO-AZIZ-A')
-  fill(/Filtrer cette page/, 'DEMO-AZIZ-B')
-  expect(screen.getByText('Aucun résultat sur cette page.')).toBeTruthy()
-  expect(request).toHaveBeenCalledTimes(2)
+  fill(/Rechercher un client/, 'DEMO-AZIZ-B')
+  expect(await screen.findByText('Aucun client trouvé.')).toBeTruthy()
+  expect(request.mock.calls.at(-1)?.[0]).toBe('/api/v1/customers/?page=1&search=DEMO-AZIZ-B')
+  expect(request).toHaveBeenCalledTimes(3)
 })

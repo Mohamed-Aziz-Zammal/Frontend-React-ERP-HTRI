@@ -33,3 +33,5 @@
 @media (max-width: 900px) {
   .entry .entry-port { right: -90px; opacity: .12; }
 }
+.entry-preview-heading { display: flex; flex-wrap: wrap; gap: 8px; justify-content: space-between; }
+.entry-preview-heading a { color: #235bc3; font-size: 12px; font-weight: 700; }

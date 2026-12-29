@@ -1,4 +1,5 @@
 import { Link, Navigate, Route, Routes, useLocation } from 'react-router'
+import { CustomersPage } from '../modules/customers/CustomersPage'
 import { AppLayout } from '../layouts/AppLayout'
 import { Dashboard } from '../features/dashboard/Dashboard'
 import { ProtectedRoute } from '../auth/ProtectedRoute'
@@ -38,6 +39,9 @@ function ModulePage({ route }: { route: ModuleRoute }) {
         <ReturnLink />
       </>
     )
+  }
+  if (route.path === '/customers') {
+    return <CustomersPage key={[user.id, user.is_superuser, ...user.roles].join(':')} admin={user.is_superuser} />
   }
   return (
     <>
