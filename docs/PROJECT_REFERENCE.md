@@ -2,7 +2,7 @@
 
 ## 1. كيف نبدأ محادثة جديدة؟
 
-اقرأ تعليمات المشروع ثم [الحالة الحالية](CURRENT_STATE.md) والقسم المعني من هذا الملف. اتبع الخطوات في القسم 6. تجد برومبت أول مهمّة في القسم 7. راجع [دليل التشغيل](../README.md) للفحوص المحلية.
+اقرأ تعليمات المشروع ثم [الحالة الحالية](CURRENT_STATE.md) والقسم المعني من هذا الملف. اتبع الخطوات في القسم 6. تجد برومبت المهمّة التالية في القسم 7. راجع [دليل التشغيل](../README.md) للفحوص المحلية.
 
 يلخّص هذا الملف قرارات الواجهة. يظلّ كود Django مرجع البيانات والصلاحيات، ويشرح [مرجع الخادم](../../HTRI_ERP/docs/PROJECT_REFERENCE.md) قواعد الحسابات في §6.1 وعقد API في §6.9. عند اختلاف التوثيق والكود، سجّل الفرق قبل بناء الواجهة.
 
@@ -65,7 +65,7 @@ src/
 | المسار | ماذا يرى المستخدم؟ |
 |---|---|
 | `/login` | صفحة Design C بالبريد وكلمة المرور. يحدد الخادم الحساب والأدوار. |
-| `/` و`/dashboard` | لوحة مشتركة تتغيّر بياناتها واختصاراتها حسب الصلاحيات. تعرض أربع بطاقات، رسماً للصفحة الأولى وجدولاً لأوّل خمسة سجلات. |
+| `/` و`/dashboard` | لدور Agent de saisie المنفرد لوحة متخصّصة (§5). لبقية الحسابات ذات الصلاحية لوحة مشتركة تتغيّر بياناتها حسب الصلاحيات. تعرض أربع بطاقات، رسماً للصفحة الأولى وجدولاً لأوّل خمسة سجلات في اللوحة المشتركة. |
 | `/no-access` | حساب متصل دون مساحة عمل. يمكنه تسجيل الخروج. |
 | رابط محمي | يعود المستخدم بعد الدخول إلى وجهة داخلية معروفة. يظهر «Accès refusé» عند غياب الصلاحية. |
 | رابط غير معروف | تظهر «Page introuvable». |
@@ -106,7 +106,21 @@ src/
 
 موارد الجدول متاحة للقائمة والتفصيل بالمعرّف عبر GET. راجع `customers/views.py` و`logistics/views.py` وملفات serializers وpermissions قبل التنفيذ. لا توجد حالياً كتابة لهذه الموارد عبر API. لكل عملية إدخال، حدّد الحقول وقواعد التحقّق وصلاحية الكتابة ثم نفّذ واختبر عقد Django في مهمّة منفصلة قبل ربط النموذج. لا تعرض زراً يوحي بحفظ غير متاح.
 
-**أول تسليم مقترح** — لوحة Agent de saisie تركّز على Clients وDossiers وBookings وConteneurs. استخدم أعداد API الحقيقية، ووضّح نطاق أيّ معاينة. لا تعرض قائمة «الأحدث» دون ترتيب مؤكد. حدّد وجهة كل اختصار وتجنّب توجيهه إلى شاشة فارغة. بعد اعتماد اللوحة، ابدأ بقائمة الحرفاء وبطاقة الحريف ثم عقد الإنشاء.
+### Phase 4 — Step 1 · السلوك المنجَز
+
+يتلقّى الموظف أوراق الملف معاً. يعرض [DataEntryDashboard](../src/features/dashboard/DataEntryDashboard.tsx) لوحة مخصّصة عند وجود دور مهني واحد هو data_entry دون صفة superuser. تحدّد isDataEntryOnly هذا الشرط بعد تصفية المجموعات التقنية. يظلّ تعدّد الأدوار والمستخدم الفائق على اللوحة المشتركة والحساب دون دور على no-access. يظهر بجانب روابط الموديولات المؤقتة «À venir» لهذا الدور فقط.
+
+تستعمل اللوحة loadPage وعميل الجلسة لخمسة طلبات GET. تعرض البطاقات count وتبدّل المعاينة محلياً بين أوّل خمسة حرفاء بالاسم أو ملفات وحجوزات بالأحدث أو حاويات بالرقم. تبدأ بالحجوزات. تعرض آخر أربع علاقات booking-containers مع النوع والختم وتاريخ الربط. لا طلب للحركات ولا عرض للحالات. تواريخ العرض بتوقيت تونس. يبقى المورد المتعطّل مستقلاً، وتعيد Actualiser وRéessayer تحميل الموارد الخمسة.
+
+يفتح Préparer un dossier [مسودّة](../src/features/dashboard/DossierDraft.tsx) للحريف والملف وحجز واحد وعدّة حاويات مع النوع والختم. ينطبق الحريف على كامل الملف. تاريخا إنشاء الحريف والملف آليّان في Django. لا حقل لتاريخ الورقة في العقد الحالي. يفحص زر طباعة المسودّة الحقول المطلوبة وتكرار الرقم داخل الحجز بعد حذف الفراغات الطرفية. لا يتحقّق من تفرّد المراجع في القاعدة. يحتفظ إخفاء المسودّة وتحديث البطاقات بالقيم في ذاكرة المكوّن. المغادرة أو إعادة تحميل الصفحة أو تبديل الحساب أو انتهاء الجلسة يمحوها. لا تُرسل بيانات المسودّة ولا تُخزّن محلياً. تبقى إشارات نشاط التحرير المعتادة. لا تعتمد عليها لحفظ ملفات فعلية.
+
+### أعمال الخادم المستقبلية
+
+1. تحديد عقد إدخال موحّد وصلاحية الكتابة صراحة، وفصل قواعد اختيار حريف موجود أو إنشاء حريف عن تعديل بياناته.
+2. التحقّق من مرجع الملف والحجز وعلاقة الحجز الواحد بالملف وتحديد سياسة التعديل.
+3. اختيار أو إنشاء الحاويات والتحقّق من الأرقام وتفرّد كل زوج حجز وحاوية وتسجيل الختم. تبقى إعادة التعيين قراراً منفصلاً.
+4. جمع الخطوات في معاملة واحدة مع أخطاء حقول لكل صف واختبارات التراجع والتزامن والصلاحيات. دراسة البحث من الخادم للحرفاء والحاويات. لا كتابة للحالات في هذه الفيشة.
+5. بعد اعتماد العقد واختباره، ربط الفيشة بالحفظ وإتاحة قوائم الحرفاء والتفاصيل. لا يوجد مسار كتابة معتمد لهذه العملية اليوم.
 
 ## 6. طريقة العمل في كل محادثة
 
@@ -117,16 +131,6 @@ src/
 5. اختبر التحميل والفراغ والأخطاء وإعادة المحاولة ورفض الصلاحية والجلسة المنتهية، والرابط المباشر وتعدّد الأدوار والهاتف. عند الكتابة اختبر أخطاء الحقول وCSRF. استعمل حسابات اختبار معزولة.
 6. شغّل فحوص README. حدّث هذا المرجع للسلوك المنجز وCURRENT_STATE.md للمهمّة التالية. عند تعديل الخادم حدّث مرجعه أيضاً. اذكر الفحوص الفعلية والحدود ورسالة Commit لكل مستودع تغيّر. يتولى صاحب المشروع Commit وPush من VS Code.
 
-## 7. برومبت محادثة جديدة — Phase 4 / Step 1
+## 7. برومبت محادثة جديدة — Phase 4 / Step 2
 
-```text
-Start HTRI ERP Phase 4, Step 1. Work in S:\ERP. Reply in Tunisian Arabic, use French UI labels and English code. This chat covers one deliverable: the Agent de saisie dashboard for Zineb's workflow.
-
-Read the root and relevant repository AGENTS.md files, Frontend-React-ERP-HTRI/docs/CURRENT_STATE.md and docs/PROJECT_REFERENCE.md (especially sections 4–6). Inspect Git status in both repos. Consult only the relevant parts of HTRI_ERP/docs/PROJECT_REFERENCE.md and verify the actual Django URLs, views, serializers, permissions and business relationships for customers, dossiers, bookings, containers and booking-container links.
-
-First explain in plain language how Zineb will work. Check the existing data_entry account setup process. Ask only for missing non-secret account details if needed. Use a synthetic account for tests. Never request a password in chat, create a real account without explicit authorization, or hardcode a person in React.
-
-Compare the existing dashboard with her needs. Show one visual mockup using the current Geoplot-inspired layout and local styles. Include real API-backed metrics, useful previews and clear destinations. Identify missing screens and write APIs. Do not invent endpoints, write permissions, working shortcuts or production data. Preserve the other roles, multiple roles, superuser and no-access behavior.
-
-Show the focused plan and file list, then wait for my design approval. After approval, finish the dashboard in this chat, test it on desktop and mobile, update the frontend reference and current state, and give me a commit message and a short handoff for a new chat about Clients. No backend edits, new dependencies, commit or push in this task.
-```
+Continue HTRI ERP Phase 4 Step 2 in Tunisian Arabic. Read AGENTS.md and the frontend reference §5. Inspect Django accounts, customers and logistics. Propose a backend contract for one atomic submission from the paper worksheet, covering customer lookup or creation, one dossier, one booking and multiple existing or new containers with seals. Exclude transport statuses. Explain permissions, duplicates, dates, field errors, rollback and tests. Wait for approval before implementation. No real accounts, commits or pushes.

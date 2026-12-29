@@ -12,12 +12,12 @@ function user(roles: BusinessRole[], is_superuser = false) {
 }
 
 const request = vi.fn<typeof fetch>()
-function mount(roles: BusinessRole[]) {
+function mount(roles: BusinessRole[], superuser = false) {
   const refresh = vi.fn()
   vi.stubGlobal('fetch', request)
   render(
     <MemoryRouter initialEntries={['/dashboard']}>
-      <AuthContext.Provider value={{ user: user(roles), status: 'authenticated', pending: null,
+      <AuthContext.Provider value={{ user: user(roles, superuser), status: 'authenticated', pending: null,
         login: vi.fn(), logout: vi.fn(), refresh, error: null }}>
         <App />
       </AuthContext.Provider>
@@ -35,7 +35,6 @@ afterEach(() => {
 
 it.each([
   ['planner', 'operations,containers,dossiers,bookings'],
-  ['data_entry', 'customers,containers,dossiers,bookings'],
   ['dispatcher', 'operations,vehicles,drivers,containers'],
   ['fleet_manager', 'vehicles,drivers,maintenance-interventions,articles'],
 ] as const)('only fetches permitted resources for %s', async (role, endpoints) => {
@@ -87,4 +86,71 @@ it('uses Tunisian time and supports incomplete records', () => {
   const data = previewRows('operations', { count: 1, results: [{ planned_start_at: '2026-01-01T11:00:00Z' }] })
   expect(data[0][3]).toContain('12:00')
   expect(data[0][4]).toBe('—')
+})
+
+it('loads only the five entry resources and previews records without transport tracking', async () => {
+  request.mockImplementation(async () => Response.json({ count: 62, results: Array.from({ length: 8 }, (_, id) => ({
+    id, booking_reference: 'DEMO-AZIZ-B' + id, name: 'DEMO-AZIZ-C' + id, dossier_reference: 'DEMO-AZIZ-D' + id,
+    container_number: 'DEMO-AZIZ-N' + id, seal_number: 'DEMO-AZIZ-S' + id, status_label: 'Chargé',
+    created_at: '2026-01-01T23:30:00Z',
+  })) }))
+  mount(['data_entry'])
+  expect(await screen.findByText('DEMO-AZIZ-B4')).toBeTruthy()
+  expect(screen.queryByText('DEMO-AZIZ-B5')).toBeNull()
+  expect(screen.getByText('Scellé DEMO-AZIZ-S3')).toBeTruthy()
+  expect(screen.queryByText('Scellé DEMO-AZIZ-S4')).toBeNull()
+  expect(screen.getAllByText('62')).toHaveLength(4)
+  for (const label of ['Clients', 'Dossiers', 'Conteneurs', 'Bookings']) {
+    fireEvent.click(screen.getByRole('button', { name: new RegExp(label + ' 62') }))
+    expect(screen.getAllByText(/02.01.2026.*00:30/)).toHaveLength(5)
+    expect(screen.queryByText('Chargé')).toBeNull()
+  }
+  expect(request.mock.calls.map(([url]) => url)).toEqual(
+    ['customers', 'dossiers', 'bookings', 'containers', 'booking-containers'].map(key => '/api/v1/' + key + '/'))
+})
+
+it('keeps other previews available when the entry API rejects one request', async () => {
+  request.mockResolvedValueOnce(Response.json({ code: 'permission_denied' }, { status: 403 }))
+    .mockImplementation(async () => Response.json({ count: 0, results: [] }))
+  const refresh = mount(['data_entry'])
+  expect(screen.getAllByText('Chargement…').length).toBeGreaterThan(0)
+  expect((await screen.findByRole('alert')).textContent).toContain('Accès refusé')
+  expect(refresh).not.toHaveBeenCalled()
+  expect(screen.getAllByText('Aucune donnée à afficher.')).toHaveLength(2)
+  fireEvent.click(screen.getByText('Réessayer'))
+  await waitFor(() => expect(screen.getAllByText('0')).toHaveLength(4))
+  expect(request).toHaveBeenCalledTimes(10)
+})
+
+it.each([false, true])('keeps the shared dashboard for mixed roles or superuser (%s)', async superuser => {
+  request.mockImplementation(async () => Response.json({ count: 0, results: [] }))
+  mount(superuser ? ['data_entry'] : ['data_entry', 'planner'], superuser)
+  await waitFor(() => expect(request).toHaveBeenCalledTimes(4))
+  expect(screen.queryByText('Préparer un dossier')).toBeNull()
+  expect(screen.getByText('Actions rapides')).toBeTruthy()
+})
+
+it('keeps the multi-container worksheet in memory without sending a business write', async () => {
+  request.mockImplementation(async () => Response.json({ count: 0, results: [] }))
+  const print = vi.spyOn(window, 'print').mockImplementation(() => {})
+  mount(['data_entry'])
+  await waitFor(() => expect(request).toHaveBeenCalledTimes(5))
+  fireEvent.click(screen.getByText('Préparer un dossier'))
+  fireEvent.click(screen.getByText('Ajouter un conteneur'))
+  for (const label of [/Nom du client/, /Référence dossier/, /Référence booking/, /N° conteneur/]) {
+    for (const input of screen.getAllByLabelText(label)) fireEvent.change(input, { target: { value: 'DEMO-AZIZ-1' } })
+  }
+  fireEvent.click(screen.getByText('Imprimer le brouillon'))
+  expect(print).not.toHaveBeenCalled()
+  fireEvent.change(screen.getAllByLabelText(/N° conteneur/)[1], { target: { value: 'DEMO-AZIZ-2' } })
+  fireEvent.click(screen.getByText('Masquer le brouillon'))
+  fireEvent.click(screen.getByText('Préparer un dossier'))
+  expect(screen.getByDisplayValue('DEMO-AZIZ-2')).toBeTruthy()
+  fireEvent.click(screen.getByText('Imprimer le brouillon'))
+  expect(print).toHaveBeenCalledOnce()
+  fireEvent.click(screen.getByLabelText('Retirer le conteneur 1'))
+  expect(screen.getAllByLabelText(/N° conteneur/)).toHaveLength(1)
+  expect(request).toHaveBeenCalledTimes(5)
+  expect(request.mock.calls.every(([, options]) => options?.method === 'GET')).toBe(true)
+  print.mockRestore()
 })

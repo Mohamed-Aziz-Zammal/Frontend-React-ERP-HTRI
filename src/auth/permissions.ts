@@ -25,3 +25,7 @@ export function canAccess(user: CurrentUser, route: ModuleRoute) {
 export function hasWorkspace(user: CurrentUser) {
   return moduleRoutes.some(route => canAccess(user, route))
 }
+
+export function isDataEntryOnly(user: CurrentUser) {
+  return !user.is_superuser && user.roles.length === 1 && user.roles[0] === 'data_entry'
+}

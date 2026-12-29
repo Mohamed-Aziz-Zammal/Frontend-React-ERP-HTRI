@@ -45,7 +45,7 @@ const tunis = new Intl.DateTimeFormat('fr-FR', {
   dateStyle: 'short', timeStyle: 'short', timeZone: 'Africa/Tunis',
 })
 
-function format(value: unknown, date = false) {
+export function format(value: unknown, date = false) {
   if (typeof value === 'number') return String(value)
   if (typeof value !== 'string' || !value.trim()) return '—'
   if (!date) return value

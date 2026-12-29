@@ -6,6 +6,9 @@ import { useAuth } from '../../auth/useAuth'
 import { navigation, profile } from '../../layouts/navigation'
 import { dashboardMetrics, loadPage, previewKind, previewRows, previews, type Page } from './data'
 
+import { DataEntryDashboard } from './DataEntryDashboard'
+import { isDataEntryOnly } from '../../auth/permissions'
+
 const colors = ['#2e69df', '#ff9c46', '#8b73d9', '#20ae84', '#90a1bb', '#53b9d9']
 const today = new Intl.DateTimeFormat('fr-FR', {
   weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Africa/Tunis',
@@ -147,5 +150,6 @@ function Overview({ user }: { user: CurrentUser }) {
 export function Dashboard() {
   const { user } = useAuth()
   if (!user) return null
+  if (isDataEntryOnly(user)) return <DataEntryDashboard key={user.id} user={user} />
   return <Overview key={[user.id, user.is_superuser, ...user.roles].join(':')} user={user} />
 }
