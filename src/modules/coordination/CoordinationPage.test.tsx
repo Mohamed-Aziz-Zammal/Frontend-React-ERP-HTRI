@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, expect, it, vi } from 'vitest'
-import { CoordinationPage, PlanningPage } from './CoordinationPage'
+import { CoordinationPage } from './CoordinationPage'
+import { PlanningPage } from '../planning/PlanningPage'
 
 const booking = { id: 17, booking_reference: 'DEMO-AZIZ-B', dossier_reference: 'DEMO-AZIZ-D',
   customer: 'DEMO-AZIZ-Client', total: 6, scheduled: 0, remaining: 6, trips: [] }
@@ -52,10 +53,12 @@ it('schedules a partial batch and corrects one appointment using the original ti
 
 it('shows the generated BT to the planner with the Tunis appointment', async () => {
   vi.stubGlobal('fetch', request)
-  request.mockResolvedValueOnce(Response.json({ count: 1, results: [trip] }))
+  request.mockResolvedValueOnce(Response.json({ count: 1, results: [
+    { ...trip, appointment: trip.customer_requested_at, flow: 'EXPORT' },
+  ] }))
   render(<PlanningPage />)
   await screen.findByText(trip.bt_number)
-  expect(request.mock.calls[0][0]).toBe('/api/v1/export-planning/?page=1')
+  expect(request.mock.calls[0][0]).toBe('/api/v1/planning/candidates/?page=1&search=')
   expect(screen.getByText(/08:00/)).toBeTruthy()
   expect(screen.queryByText('Modifier le rendez-vous')).toBeNull()
 })

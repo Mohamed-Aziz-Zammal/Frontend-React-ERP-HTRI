@@ -1,6 +1,7 @@
 import { Link, Navigate, Route, Routes, useLocation } from 'react-router'
 import { LogisticsPage } from '../modules/logistics/LogisticsPage'
-import { CoordinationPage, PlanningPage } from '../modules/coordination/CoordinationPage'
+import { CoordinationPage } from '../modules/coordination/CoordinationPage'
+import { PlanningPage } from '../modules/planning/PlanningPage'
 import { CustomersPage } from '../modules/customers/CustomersPage'
 import { AppLayout } from '../layouts/AppLayout'
 import { Dashboard } from '../features/dashboard/Dashboard'
@@ -44,6 +45,7 @@ function ModulePage({ route }: { route: ModuleRoute }) {
   }
   if (route.path === '/coordination') return <CoordinationPage key={user.id} />
   if (route.path === '/export-planning') return <PlanningPage key={user.id} />
+  if (route.path === '/dispatch-inbox') return <PlanningPage key={'inbox-' + user.id} inbox />
   if (route.path === '/logistics') {
     return <LogisticsPage key={[user.id, user.is_superuser, ...user.roles].join(':')}
       admin={user.is_superuser} editor={user.is_superuser || user.roles.includes('data_entry')} />

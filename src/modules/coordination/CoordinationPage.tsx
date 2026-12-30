@@ -13,6 +13,7 @@ type Booking = {
   total: number; remaining: number; scheduled: number
 }
 type Trip = {
+  in_planning: boolean
   id: number; bt_number: string; container_number: string; customer_requested_at: string
   destination: string; customer: string; booking_reference: string; status: string
 }
@@ -37,27 +38,10 @@ function Trips({ trips, edit }: { trips: Trip[]; edit?: (trip: Trip) => void }) 
         {!edit && <><td data-label="Client et booking">{trip.customer} · {trip.booking_reference}</td>
           <td data-label="Destination">{trip.destination}</td></>}
         <td data-label="Bon de transport">{trip.bt_number}</td>
-        {edit && <td data-label="Action">{trip.status === 'PLANNED' &&
+        {edit && <td data-label="Action">{trip.in_planning ? 'Pris en charge' : trip.status === 'PLANNED' &&
           <button type="button" className="erp-btn" onClick={() => edit(trip)}>Modifier le rendez-vous</button>}</td>}
       </tr>)}</tbody>
     </table>
-  </div>
-}
-
-export function PlanningPage() {
-  const [page, go] = useState(1)
-  const [version, refresh] = useState(0)
-  const { data, error } = useResource<Page<Trip>>('export-planning/?page=' + page, version)
-  return <div className="coord">
-    <Header title="Programme export" refresh={() => refresh(version + 1)} />
-    <section className="erp-panel">
-      <h2>Voyages à planifier {data && <span className="erp-tag">{data.count}</span>}</h2>
-      <p>Par ordre de rendez-vous chez le client · Heure de Tunis</p>
-      {error ? <p role="alert">{error}</p> : !data ? <p role="status">Chargement…</p> : <>
-        <Trips trips={data.results} />
-        {data.count > 25 && <Pager page={page} go={go} count={data.count} />}
-      </>}
-    </section>
   </div>
 }
 

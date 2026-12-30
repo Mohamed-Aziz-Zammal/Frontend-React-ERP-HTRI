@@ -119,7 +119,7 @@ const expected: Record<BusinessRole, string[]> = {
   data_entry: ['/customers', '/logistics'],
   coordinator: ['/coordination'],
   planner: ['/logistics', '/export-planning', '/operations', '/operations/new'],
-  dispatcher: ['/logistics', '/operations', '/fleet'],
+  dispatcher: ['/logistics', '/dispatch-inbox', '/operations', '/fleet'],
   fleet_manager: ['/fleet', '/fleet/monitoring', '/maintenance', '/inventory'],
 }
 

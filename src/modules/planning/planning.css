@@ -1,0 +1,38 @@
+.planning { min-width: 0; display: grid; gap: 16px; border: 0; padding: 0; margin: 0; overflow-wrap: anywhere; }
+.planning .plan-card { min-width: 0; padding: clamp(14px, 2vw, 24px); display: grid; gap: 12px; }
+.plan-tools, .plan-tabs, .planning .log-pager { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.plan-tabs { padding: 4px; background: #e6edf8; border-radius: 12px; width: fit-content; }
+.plan-tabs button { font-size: 14px; font-weight: 600; color: #425979; border-radius: 9px; padding: 9px 14px; cursor: pointer; }
+.plan-tabs button[aria-pressed=true] { background: white; color: #1649a8; box-shadow: 0 1px 4px #09295316; }
+.plan-tools label { display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 600; }
+.plan-tools input, .plan-tools select { max-width: 100%; background: white; color: #1d3659; border: 1px solid #bdcde4; padding: 9px; border-radius: 8px; }
+.plan-tools input[type=search] { width: min(100%, 300px); margin-left: auto; }
+.plan-tools input[type=number] { width: 92px; }
+.plan-tools form { margin-left: auto; }
+.plan-card > .erp-btn { justify-self: start; }
+.planning p, .plan-info small { font-size: 13px; color: #52647e; }
+.plan-info small { display: block; margin-top: 4px; }
+.planning .plan-notice, .plan-ok { color: #126448; background: #e2f6ec; padding: 10px 14px; border-radius: 10px; }
+.plan-ok { display: inline-flex; gap: 5px; align-items: center; font-size: 13px; }
+.plan-rank { color: #154d9d; background: #e8f1ff; border-radius: 8px; padding: 7px 12px; font-weight: 700; }
+.plan-compose { display: grid; gap: 14px; border-radius: 12px; background: #f0f5ff; padding: 16px; }
+.plan-line { display: flex; align-items: center; gap: 16px; padding: 15px 6px; border-top: 1px solid var(--line); }
+label.plan-line { cursor: pointer; }
+.plan-line[data-blocked=true] { opacity: .58; cursor: default; }
+.plan-line:has(:checked) { background: #f2f7ff; }
+.plan-line input { width: 18px; height: 18px; accent-color: #235fce; }
+.plan-info { flex: 1; display: grid; grid-template-columns: 1fr 1.2fr 1.1fr 1fr; gap: 14px; font-size: 14px; color: #243f65; }
+.plan-info strong { color: #164998; }
+@media (max-width: 1100px) {
+  .plan-info { grid-template-columns: 1fr 1fr; }
+  .plan-tools form { margin-left: 0; }
+}
+@media (max-width: 680px) {
+  div.plan-line { flex-direction: column; align-items: stretch; }
+  .plan-line { gap: 10px; }
+  .plan-tabs { gap: 2px; }
+  .plan-tabs button { padding: 9px 6px; font-size: 12px; }
+  .plan-tools input[type=search] { margin-left: 0; }
+  .planning .erp-btn { white-space: normal; }
+  .plan-info { font-size: 13px; gap: 10px; }
+}
