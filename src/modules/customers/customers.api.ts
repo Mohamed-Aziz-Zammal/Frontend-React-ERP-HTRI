@@ -28,7 +28,9 @@ export async function getCustomer(id: number, signal: AbortSignal) {
   return checkedCustomer(await apiRequest<Customer>('customers/' + id + '/', { signal }), id)
 }
 
-export async function updateCustomer(id: number, body: CustomerInput, signal: AbortSignal) {
+export async function updateCustomer(customer: Customer, values: CustomerInput, signal: AbortSignal) {
+  const { id, name, code, phone, email, address } = customer
+  const body = { ...values, original: { name, code, phone, email, address } }
   return checkedCustomer(await apiRequest<Customer>('customers/' + id + '/', { method: 'PUT', body, signal }), id)
 }
 

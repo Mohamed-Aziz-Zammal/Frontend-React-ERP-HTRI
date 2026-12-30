@@ -39,10 +39,11 @@ export function LogisticsDialog({ row, tab, deleting, links, cancel, changed }: 
       } else {
         const seals = links.flatMap(link => {
           const seal_number = value('seal-' + link.id)
-          return seal_number === link.seal_number ? [] : [{ id: link.id, seal_number }]
+          return seal_number === link.seal_number ? [] : [{ id: link.id, seal_number, original: link.seal_number }]
         })
         await apiRequest('dossiers/' + row.id + '/corrections/', {
           method: 'PUT', signal, body: {
+            original: { dossier_reference: row.dossier_reference, booking_reference: row.booking_reference },
             dossier_reference: value('dossier'), booking_id: row.booking,
             ...(row.booking && { booking_reference: value('booking') }), seals,
           },

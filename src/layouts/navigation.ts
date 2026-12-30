@@ -4,11 +4,13 @@ import type { CurrentUser, BusinessRole } from '../auth/auth.types'
 
 const sections = [
   { title: 'Gestion flotte', paths: ['/fleet', '/fleet/monitoring', '/maintenance'] },
-  { title: 'Transport', paths: ['/operations', '/operations/new'] },
+  { title: 'Transport', paths: ['/coordination', '/export-planning', '/operations', '/operations/new'] },
   { title: 'Clients & logistique', paths: ['/customers', '/logistics', '/inventory'] },
 ]
 
 const items = {
+  '/coordination': [Container, 'Conteneurs et rendez-vous clients'],
+  '/export-planning': [ClipboardList, 'Voyages export à planifier'],
   '/customers': [Users, 'Consulter les fiches clients'],
   '/logistics': [Container, 'Dossiers, réservations et conteneurs'],
   '/operations': [ClipboardList, 'Consulter les bons de transport'],
@@ -32,6 +34,7 @@ export function navigation(user: CurrentUser) {
 }
 
 const roles: Record<BusinessRole, string> = {
+  coordinator: 'Coordination export',
   data_entry: 'Agent de saisie', planner: 'Planificateur', dispatcher: 'Répartiteur', fleet_manager: 'Gestionnaire de parc',
 }
 

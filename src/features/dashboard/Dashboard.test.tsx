@@ -130,6 +130,15 @@ it.each([false, true])('keeps the shared dashboard for mixed roles or superuser 
   expect(screen.getByText('Actions rapides')).toBeTruthy()
 })
 
+function fillImport() {
+  fireEvent.click(screen.getByText('Import'))
+  for (const label of [/Téléphone de contact/, /Lieu de livraison/, /Compagnie maritime/, /Lieu de restitution/]) {
+    fireEvent.change(screen.getByLabelText(label), { target: { value: 'DEMO-AZIZ-X' } })
+  }
+  fireEvent.change(screen.getByLabelText(/Prix total/), { target: { value: '100' } })
+  fireEvent.change(screen.getByLabelText(/Arrivée au port/), { target: { value: '2027-01-12T10:00' } })
+}
+
 it('keeps the multi-container worksheet in memory without sending a business write', async () => {
   request.mockImplementation(async () => Response.json({ count: 0, results: [] }))
   const print = vi.spyOn(window, 'print').mockImplementation(() => {})
@@ -137,6 +146,7 @@ it('keeps the multi-container worksheet in memory without sending a business wri
   await waitFor(() => expect(request).toHaveBeenCalledTimes(5))
   fireEvent.click(screen.getByText('Préparer un dossier'))
   fireEvent.click(screen.getByText('Nouveau client'))
+  fillImport()
   fireEvent.click(screen.getByText('Ajouter un conteneur'))
   for (const label of [/Nom du client/, /Référence dossier/, /Référence booking/, /N° conteneur/]) {
     for (const input of screen.getAllByLabelText(label)) fireEvent.change(input, { target: { value: 'DEMO-AZIZ-1' } })
@@ -161,7 +171,8 @@ it('refreshes all five resources on save and starts the next dossier empty', asy
   try {
     request.mockImplementation(async (url, options) => {
       if (options?.method === 'POST') return Response.json({
-        customer: { name: 'DEMO-AZIZ-X' }, dossier: { id: 1, dossier_reference: 'DEMO-AZIZ-X' },
+        customer: { name: 'DEMO-AZIZ-X' }, dossier: { id: 1, dossier_reference: 'DEMO-AZIZ-X',
+          transport: { ...JSON.parse(String(options.body)).transport, expected_quantity: 1, next_step: 'PLANNING' } },
         booking: { booking_reference: 'DEMO-AZIZ-X' }, booking_containers: [{ id: 1, container_number: 'DEMO-AZIZ-X' }],
       }, { status: 201 })
       return Response.json({ count: String(url).includes('?') ? 0 : 2, results: [] })
@@ -170,6 +181,7 @@ it('refreshes all five resources on save and starts the next dossier empty', asy
     await waitFor(() => expect(request).toHaveBeenCalledTimes(5))
     fireEvent.click(screen.getByText('Préparer un dossier'))
     fireEvent.click(screen.getByText('Nouveau client'))
+    fillImport()
     for (const label of [/Nom du client/, /Référence dossier/, /Référence booking/, /N° conteneur/]) {
       fireEvent.change(screen.getByLabelText(label), { target: { value: 'DEMO-AZIZ-X' } })
     }

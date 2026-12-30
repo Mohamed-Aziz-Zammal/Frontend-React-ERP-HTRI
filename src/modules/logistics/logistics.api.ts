@@ -44,6 +44,7 @@ interface Reference {
   is_locked: boolean
 }
 export interface Dossier extends Reference {
+  transport?: import('./dossier-entry/dossierEntry.types').TransportDetails
   booking: number | null
   booking_reference: string | null
   booking_created_at: string | null

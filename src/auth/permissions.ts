@@ -10,6 +10,8 @@ export interface ModuleRoute {
 export const moduleRoutes: readonly ModuleRoute[] = [
   { path: '/customers', title: 'Clients', roles: ['data_entry'] },
   { path: '/logistics', title: 'Logistique', roles: ['data_entry', 'planner', 'dispatcher'] },
+  { path: '/coordination', title: 'Coordination export', roles: ['coordinator'] },
+  { path: '/export-planning', title: 'Programme export', roles: ['planner'] },
   { path: '/operations', title: 'Opérations', roles: ['planner', 'dispatcher'] },
   { path: '/operations/new', title: 'Nouvelle opération', roles: ['planner'] },
   { path: '/fleet', title: 'Parc automobile', roles: ['dispatcher', 'fleet_manager'] },

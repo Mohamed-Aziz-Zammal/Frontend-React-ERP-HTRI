@@ -4,6 +4,7 @@ import type { Customer } from '../customers/customers.types'
 import { date, type Dossier, type LinkRow, type Page, type Tab, useResource, pageSize } from './logistics.api'
 import { LogisticsDialog } from './LogisticsDialog'
 import { Pager } from './Pager'
+import { TransportSummary } from './dossier-entry/TransportSummary'
 
 interface Props {
   id: number
@@ -48,6 +49,7 @@ export function LogisticsDetails({ id, tab, editor, admin, close, changed }: Pro
       <div className="log-client"><Building2 /><div><strong>{client?.name || row.customer_name}</strong>
         {client && <><p>{[client.phone, client.email].filter(Boolean).join(' · ')}</p><p>{client.address}</p></>}
       </div></div>
+      {row.transport && <TransportSummary details={row.transport} />}
       {row.is_locked && <div className="log-lock"><LockKeyhole />
         Références et scellés en lecture seule. Un bon de transport a déjà été créé.</div>}
       <div className="log-line"><h3>Conteneurs {containers && <span className="erp-tag">{containers.count}</span>}</h3>

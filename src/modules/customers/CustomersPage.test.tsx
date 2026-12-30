@@ -82,6 +82,8 @@ it('keeps rejected changes and sends all five fields without read-only fields on
   expect(options?.method).toBe('PUT')
   expect(new Headers(options?.headers).get('X-CSRFToken')).toBe('DEMO-AZIZ-token')
   expect(JSON.parse(String(options?.body))).toEqual({
+    original: { name: customer.name, code: customer.code, phone: customer.phone,
+      email: customer.email, address: customer.address },
     name: customer.name, code: customer.code, phone: '71 111 222', email: customer.email, address: customer.address,
   })
   await waitFor(() => expect(request).toHaveBeenCalledTimes(5))

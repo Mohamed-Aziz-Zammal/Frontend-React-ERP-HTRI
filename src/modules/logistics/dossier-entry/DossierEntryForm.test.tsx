@@ -10,8 +10,12 @@ const click = (label: string) => fireEvent.click(screen.getByText(label))
 function fill(label: RegExp, value: string, index = 0) {
   fireEvent.change(screen.getAllByLabelText(label)[index], { target: { value } })
 }
+const transport = { flow: 'IMPORT', total_price: '750.125', contact_phone: '71000000',
+  customer_location: 'DEMO-AZIZ-Tunis', vessel_at: '2027-01-12T10:00',
+  shipping_line: 'DEMO-AZIZ-Line', empty_return_location: 'DEMO-AZIZ-Parc' }
 const receipt = {
-  customer: { name: 'DEMO-AZIZ-New' }, dossier: { id: 8, dossier_reference: 'DEMO-AZIZ-D' },
+  customer: { name: 'DEMO-AZIZ-New' }, dossier: { id: 8, dossier_reference: 'DEMO-AZIZ-D',
+    transport: { ...transport, expected_quantity: 1, next_step: 'PLANNING' } },
   booking: { booking_reference: 'DEMO-AZIZ-B' },
   booking_containers: [{ id: 4, container_number: 'DEMO-AZIZ-N' }],
 }
@@ -23,6 +27,12 @@ function mount() {
   render(<DossierEntryForm onSaved={saved} onCancel={vi.fn()} onRestart={vi.fn()} onBusy={vi.fn()} />)
   fill(/Référence dossier/, 'DEMO-AZIZ-D')
   fill(/Référence booking/, 'DEMO-AZIZ-B')
+  click('Import')
+  fill(/Prix total/, '750,125')
+  fill(/Lieu de livraison/, transport.customer_location)
+  fill(/Arrivée au port/, transport.vessel_at)
+  fill(/Compagnie maritime/, transport.shipping_line)
+  fill(/Lieu de restitution/, transport.empty_return_location)
   fill(/N° conteneur/, 'DEMO-AZIZ-N')
   return saved
 }
@@ -31,6 +41,7 @@ function fresh() {
   const saved = mount()
   click('Nouveau client')
   fill(/Nom du client/, 'DEMO-AZIZ-New')
+  fill(/Téléphone de contact/, transport.contact_phone)
   return saved
 }
 
@@ -55,13 +66,37 @@ it('sends one CSRF protected request and keeps a confirmed receipt until restart
   expect(new Headers(options?.headers).get('X-CSRFToken')).toBe('DEMO-AZIZ-token')
   expect(JSON.parse(String(options?.body))).toEqual({
     customer: { name: 'DEMO-AZIZ-New', code: '', email: '', address: '', phone: '' },
-    dossier_reference: 'DEMO-AZIZ-D', booking_reference: 'DEMO-AZIZ-B',
+    dossier_reference: 'DEMO-AZIZ-D', booking_reference: 'DEMO-AZIZ-B', transport,
     containers: [{ container: { container_number: 'DEMO-AZIZ-N', container_type: '' }, seal_number: '' }],
   })
   resolve(Response.json(receipt, { status: 201 }))
   await screen.findByText('Dossier enregistré avec succès')
   expect(saved).toHaveBeenCalledOnce()
   expect(screen.queryByText('Enregistrer le dossier')).toBeNull()
+})
+
+it('opens an export without numbers or stale import fields', async () => {
+  request.mockImplementation(async (_, options) => {
+    const body = JSON.parse(String(options?.body))
+    return Response.json({ ...receipt, booking_containers: [],
+      dossier: { ...receipt.dossier, transport: { ...body.transport, next_step: 'COORDINATION' } } }, { status: 201 })
+  })
+  fresh()
+  click('Export')
+  expect(screen.queryByLabelText(/N° conteneur/)).toBeNull()
+  fill(/Nom du navire/, 'DEMO-AZIZ-Ship')
+  fill(/Type de conteneur/, '40 HC')
+  fill(/Nombre de conteneurs/, '0')
+  click('Enregistrer le dossier')
+  expect(screen.getByText(/entier supérieur/)).toBeTruthy()
+  fill(/Nombre de conteneurs/, '6')
+  click('Enregistrer le dossier')
+  await screen.findByText(/Coordination avec Amia/)
+  const body = JSON.parse(String(request.mock.calls[0][1]?.body))
+  expect(body.containers).toEqual([])
+  expect(body.transport.expected_quantity).toBe(6)
+  expect(body.transport.shipping_line).toBeUndefined()
+  expect(body.transport.empty_return_location).toBeUndefined()
 })
 
 it('chooses existing records across pages and sends mixed lines without editing the originals', async () => {
@@ -74,6 +109,7 @@ it('chooses existing records across pages and sends mixed lines without editing 
   mount()
   fireEvent.click(await screen.findByText('Suivant'))
   fireEvent.click(await screen.findByText('DEMO-AZIZ-C'))
+  fill(/Téléphone de contact/, transport.contact_phone)
   click('Ajouter un conteneur')
   fireEvent.click(screen.getAllByText('Conteneur existant')[1])
   fireEvent.click(await screen.findByText('DEMO-AZIZ-X'))
@@ -91,6 +127,7 @@ it('rejects an unselected client and duplicate numbers before a write', async ()
   request.mockImplementation(async () => Response.json({ count: 0, results: [] }))
   mount()
   await screen.findByText('Aucun client enregistré.')
+  fill(/Téléphone de contact/, transport.contact_phone)
   click('Ajouter un conteneur')
   fill(/N° conteneur/, ' DEMO-AZIZ-N ', 1)
   click('Enregistrer le dossier')

@@ -26,7 +26,7 @@ function CustomerPicker({ onPick }: PickerProps) {
       <div className="entry-results" key={page}>
         {data.results.map(({ id, name, code, phone, email, address }) => {
           const details = [code, phone, email, address].filter(Boolean).join(' · ')
-          return <button key={id} type="button" onClick={() => onPick({ id, name, details })}>
+          return <button key={id} type="button" onClick={() => onPick({ id, name, details, phone })}>
             <b>{name}</b><span>{details || 'N° ' + id}</span>
           </button>
         })}

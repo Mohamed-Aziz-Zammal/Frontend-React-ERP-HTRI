@@ -52,6 +52,23 @@ it('searches both lists on the server and switches tabs without dropping the que
   expect(request.mock.calls.map(([url]) => url)).toContain('/api/v1/booking-containers/?booking=7&page=1')
 })
 
+it('reopens an export with its booked quantity before assigning numbers', async () => {
+  request.mockImplementation(async path => {
+    const url = String(path)
+    if (url.includes('booking-containers/')) return Response.json({ count: 0, results: [] })
+    if (url.includes('customers/')) return Response.json({ name: row.customer_name })
+    if (url.includes('?')) return page(row)
+    return Response.json({ ...row, transport: { flow: 'EXPORT', expected_quantity: 6, total_price: '750.125',
+      vessel_at: '2027-01-12T09:00:00Z', vessel_name: 'DEMO-AZIZ-Ship', container_type: '40 HC',
+      customer_location: 'DEMO-AZIZ-Tunis', contact_phone: '71000000', next_step: 'COORDINATION' } })
+  })
+  start()
+  fireEvent.click(await screen.findByText(row.customer_name))
+  await screen.findByText('Export · 6 conteneur(s)')
+  expect(screen.getByText('750.125 TND')).toBeTruthy()
+  expect(screen.getByText(/DEMO-AZIZ-Ship/).textContent).toContain('10:00')
+})
+
 it('keeps the edit after a rejected correction and sends no relationship or status changes', async () => {
   start()
   fireEvent.click(await screen.findByText(row.customer_name))
@@ -65,7 +82,8 @@ it('keeps the edit after a rejected correction and sends no relationship or stat
   const [url, options] = request.mock.calls.find(([, opts]) => opts?.method === 'PUT')!
   expect(url).toBe('/api/v1/dossiers/4/corrections/')
   expect(JSON.parse(String(options?.body))).toEqual({ dossier_reference: row.dossier_reference,
-    booking_id: 7, booking_reference: row.booking_reference, seals: [{ id: 9, seal_number: '' }] })
+    original: { dossier_reference: row.dossier_reference, booking_reference: row.booking_reference },
+    booking_id: 7, booking_reference: row.booking_reference, seals: [{ id: 9, seal_number: '', original: link.seal_number }] })
   expect((screen.getByLabelText(/N° de scellé ·/) as HTMLInputElement).value).toBe('')
   click('Annuler')
   expect(screen.queryByText(/Supprimer/)).toBeNull()

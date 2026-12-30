@@ -34,7 +34,7 @@ export function CustomerForm({ customer, cancel, saved }: {
     setMessage('')
     setErrors({})
     try {
-      const result = await updateCustomer(customer.id, values, controller.signal)
+      const result = await updateCustomer(customer, values, controller.signal)
       if (!controller.signal.aborted) saved(result)
     } catch (error) {
       if (controller.signal.aborted) return

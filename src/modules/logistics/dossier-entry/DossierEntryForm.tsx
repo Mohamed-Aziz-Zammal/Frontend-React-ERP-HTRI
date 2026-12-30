@@ -3,6 +3,9 @@ import { CheckCircle, Plus, Printer, Save } from 'lucide-react'
 import { ApiError } from '../../../api/errors'
 import { ContainerSection } from './ContainerSection'
 import { Field } from './Field'
+import { initialTransport, prepareTransport, type Flow } from './transport'
+import { TransportSection } from './TransportSection'
+import { TransportSummary } from './TransportSummary'
 import { CustomerSection } from './CustomerSection'
 import { saveDossier } from './dossierEntry.api'
 import { failureMessage, fieldErrors, type Errors } from './dossierEntry.errors'
@@ -17,6 +20,7 @@ function SavedDossier({ result, restart }: { result: Receipt; restart: () => voi
   const heading = useRef<HTMLHeadingElement>(null)
   useEffect(() => { heading.current?.focus() }, [])
   const { customer, booking, dossier, booking_containers: links } = result
+  const details = dossier.transport
   return <div className="erp-panel entry-draft receipt">
     <h2 tabIndex={-1} ref={heading} role="status">
       <CheckCircle /> Dossier enregistré avec succès
@@ -24,6 +28,8 @@ function SavedDossier({ result, restart }: { result: Receipt; restart: () => voi
     <h3>{customer.name}</h3>
     <p>{[customer.code, customer.phone, customer.email, customer.address].filter(Boolean).join(' · ')}</p>
     <h3>Dossier {dossier.dossier_reference} · Booking {booking.booking_reference}</h3>
+    <TransportSummary details={details} />
+    <p className="transport-next">Étape suivante · {details.next_step === 'COORDINATION' ? 'Coordination avec Amia' : 'Planification avec Afif'}</p>
     <ul>{links.map(row => <li key={row.id}><b>{row.container_number}</b> · {row.container_type || '—'} · Scellé {row.seal_number || '—'}</li>)}</ul>
     <div className="erp-buttons">
       <button type="button" className="erp-btn" onClick={() => window.print()}><Printer />Imprimer</button>
@@ -40,6 +46,8 @@ export function DossierEntryForm({ onSaved, onCancel, onRestart, onBusy }: {
   const [dossier, setDossier] = useState('')
   const [booking, setBooking] = useState('')
   const [lines, setLines] = useState([newLine(1)])
+  const [flow, setFlow] = useState<Flow | null>(null)
+  const [draft, setDraft] = useState(initialTransport)
   const [errors, setErrors] = useState<Errors>({})
   const [result, setResult] = useState<Receipt | null>(null)
   const [busy, setBusy] = useState(false)
@@ -52,10 +60,15 @@ export function DossierEntryForm({ onSaved, onCancel, onRestart, onBusy }: {
   useEffect(() => { if (Object.keys(errors).length) alert.current?.focus() }, [errors])
 
   function prepare(): Submission | undefined {
+    if (!flow) {
+      setErrors({ form: 'Choisissez Export ou Import.' })
+      return
+    }
     const issues: Errors = {}
+    const transport = prepareTransport(flow, draft, issues)
     if (selection.existing && !selection.selected) issues.customer_id = 'Sélectionnez un client.'
     const numbers = new Set<string>()
-    const containers = lines.map((line, index) => {
+    const containers = (flow === 'IMPORT' ? lines : []).map((line, index) => {
       const key = 'containers.' + index
       const number = line.existing ? line.selected?.name : line.container.container_number.trim()
       if (!number) issues[key] = 'Choisissez ou renseignez un conteneur.'
@@ -69,7 +82,7 @@ export function DossierEntryForm({ onSaved, onCancel, onRestart, onBusy }: {
     if (Object.keys(issues).length) return
     return {
       ...(selection.existing && selection.selected ? { customer_id: selection.selected.id } : { customer }),
-      dossier_reference: dossier.trim(), booking_reference: booking.trim(), containers,
+      dossier_reference: dossier.trim(), booking_reference: booking.trim(), containers, transport,
     }
   }
 
@@ -112,15 +125,31 @@ export function DossierEntryForm({ onSaved, onCancel, onRestart, onBusy }: {
       {errors.form || 'Corrigez les champs indiqués avant de continuer.'}
     </div>}
     <fieldset disabled={busy} className="sheet">
-      <CustomerSection customer={customer} selection={selection} errors={errors} change={setCustomer}
-        choose={value => { setSelection(value); setErrors({}) }} />
+      <div className="transport-switch" role="group" aria-label="Sens du transport">
+        {(['EXPORT', 'IMPORT'] as const).map(mode => <button key={mode} type="button"
+          aria-pressed={mode === flow} onClick={() => { setFlow(mode); setErrors({}) }}>
+          <b>{mode === 'EXPORT' ? 'Export' : 'Import'}</b>
+          <span>{mode === 'EXPORT' ? 'Chargement chez le client' : 'Livraison et retour du vide'}</span>
+        </button>)}
+      </div>
+      <CustomerSection customer={customer} selection={selection} errors={errors} change={value => {
+        if (value.phone !== customer.phone && draft.contact_phone === customer.phone) setDraft({ ...draft, contact_phone: value.phone })
+        setCustomer(value)
+      }}
+        choose={value => {
+          setSelection(value)
+          setDraft({ ...draft, contact_phone: value.existing ? value.selected?.phone || '' : customer.phone })
+          setErrors({})
+        }} />
       <h3>2 · Dossier et booking</h3>
       <div className="draft-fields">
         <Field label="Référence dossier" max={100} value={dossier} change={setDossier} required error={errors.dossier_reference} />
         <Field label="Référence booking" max={100} value={booking} change={setBooking} required error={errors.booking_reference} />
       </div>
       {client && <p>Client associé : <b>{client}</b></p>}
-      <h3>3 · Conteneurs du booking ({lines.length})</h3>
+      {flow && <TransportSection flow={flow} draft={draft} change={setDraft} errors={errors} />}
+      {flow === 'IMPORT' && <>
+      <h3>4 · Conteneurs du booking ({lines.length})</h3>
       {errors.containers && <p className="entry-error">{errors.containers}</p>}
       {lines.map((line, index) => <ContainerSection key={line.key} line={line} index={index} errors={errors}
         change={value => setLines(lines.map(item => item.key === line.key ? value : item))}
@@ -128,8 +157,9 @@ export function DossierEntryForm({ onSaved, onCancel, onRestart, onBusy }: {
       <button className="erp-btn" type="button" onClick={() => setLines([...lines, newLine(nextId.current++)])}>
         <Plus />Ajouter un conteneur
       </button>
+      </>}
       <div className="entry-footer">
-        <b>1 client · 1 dossier · 1 booking · {lines.length} conteneur{lines.length > 1 && 's'}</b>
+        <b>{flow ? `${flow} · 1 booking · ${flow === 'EXPORT' ? draft.expected_quantity || '—' : lines.length} conteneur(s)` : 'Choisissez Export ou Import'}</b>
         <div className="erp-buttons">
           <button className="erp-btn" type="button" onClick={event => {
             if (event.currentTarget.form?.reportValidity() && prepare()) window.print()

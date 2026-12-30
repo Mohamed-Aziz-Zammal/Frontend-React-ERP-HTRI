@@ -13,7 +13,8 @@ const cards = [
     columns: ['Code', 'Client', 'Téléphone', 'Adresse électronique', 'Adresse', 'Créé le'],
     fields: ['code', 'name', 'phone', 'email', 'address', 'created_at'] },
   { key: 'dossiers', label: 'Dossiers', icon: FolderOpen, title: 'Derniers dossiers', order: 'Du plus récent au plus ancien',
-    columns: ['Dossier', 'Client', 'Créé le'], fields: ['dossier_reference', 'customer_name', 'created_at'] },
+    columns: ['Dossier', 'Client', 'Flux', 'Total (TND)', 'Créé le'],
+    fields: ['dossier_reference', 'customer_name', 'flow', 'total_price', 'created_at'] },
   { key: 'bookings', label: 'Bookings', icon: Ship, title: 'Derniers bookings', order: 'Du plus récent au plus ancien',
     columns: ['Booking', 'Dossier', 'Client', 'Créé le'],
     fields: ['booking_reference', 'dossier_reference', 'customer_name', 'created_at'] },
@@ -122,7 +123,9 @@ export function DataEntryDashboard({ user }: { user: CurrentUser }) {
           <div className="erp-table" tabIndex={0} role="region" aria-label={active.title}>
             <table><thead><tr>{active.columns.map(label => <th key={label}>{label}</th>)}</tr></thead>
               <tbody>{rows.map((row, index) => <tr key={index}>{active.fields.map((field, col) =>
-                <td key={field} data-label={active.columns[col]}>{format(row[field], field === 'created_at')}</td>
+                <td key={field} data-label={active.columns[col]}>{format(
+                  field === 'flow' || field === 'total_price' ? (row.transport as Record<string, unknown> | undefined)?.[field] : row[field],
+                  field === 'created_at')}</td>
               )}</tr>)}</tbody>
             </table>
           </div>}
