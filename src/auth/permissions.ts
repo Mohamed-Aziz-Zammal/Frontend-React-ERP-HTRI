@@ -13,6 +13,8 @@ export const moduleRoutes: readonly ModuleRoute[] = [
   { path: '/coordination', title: 'Coordination export', roles: ['coordinator'] },
   { path: '/export-planning', title: 'Programme des voyages', roles: ['planner'] },
   { path: '/dispatch-inbox', title: 'Voyages à affecter', roles: ['dispatcher'] },
+  { path: '/dispatch', title: 'Exécution des voyages', roles: ['dispatcher'] },
+  { path: '/park', title: 'Parc HTRI', roles: ['planner', 'dispatcher'] },
   { path: '/operations', title: 'Opérations', roles: ['planner', 'dispatcher'] },
   { path: '/operations/new', title: 'Nouvelle opération', roles: ['planner'] },
   { path: '/fleet', title: 'Parc automobile', roles: ['dispatcher', 'fleet_manager'] },

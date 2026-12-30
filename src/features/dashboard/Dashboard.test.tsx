@@ -35,7 +35,6 @@ afterEach(() => {
 
 it.each([
   ['planner', 'operations,containers,dossiers,bookings'],
-  ['dispatcher', 'operations,vehicles,drivers,containers'],
   ['fleet_manager', 'vehicles,drivers,maintenance-interventions,articles'],
 ] as const)('only fetches permitted resources for %s', async (role, endpoints) => {
   request.mockImplementation(async () => Response.json({ count: 0, results: [] }))
@@ -44,6 +43,14 @@ it.each([
   expect(request.mock.calls.map(([url]) => url)).toEqual(endpoints.split(',').map(id => '/api/v1/' + id + '/'))
   expect(await screen.findAllByText('Aucune donnée à afficher.')).toHaveLength(2)
   if (role !== 'planner') expect(screen.queryByText('Nouvelle opération')).toBeNull()
+})
+
+it('opens the dispatch workspace without querying commercial data', async () => {
+  request.mockImplementation(async () => Response.json({ count: 0, results: [], counts: {} }))
+  mount(['dispatcher'])
+  await screen.findByRole('heading', { name: 'Exécution des voyages' })
+  await waitFor(() => expect(request).toHaveBeenCalledOnce())
+  expect(request.mock.calls[0][0]).toMatch(/^\/api\/v1\/dispatch\//)
 })
 
 it('handles combined roles and superusers without granting roleless users access', () => {

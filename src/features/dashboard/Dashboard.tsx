@@ -8,6 +8,7 @@ import { dashboardMetrics, loadPage, previewKind, previewRows, previews, type Pa
 
 import { DataEntryDashboard } from './DataEntryDashboard'
 import { CoordinationPage } from '../../modules/coordination/CoordinationPage'
+import { DispatchPage } from '../../modules/dispatch/DispatchPage'
 import { isDataEntryOnly } from '../../auth/permissions'
 
 const colors = ['#2e69df', '#ff9c46', '#8b73d9', '#20ae84', '#90a1bb', '#53b9d9']
@@ -152,6 +153,9 @@ export function Dashboard() {
   const { user } = useAuth()
   if (!user) return null
   if (isDataEntryOnly(user)) return <DataEntryDashboard key={user.id} user={user} />
+  if (!user.is_superuser && user.roles.length === 1 && user.roles[0] === 'dispatcher') {
+    return <DispatchPage key={user.id} />
+  }
   if (!user.is_superuser && user.roles.length === 1 && user.roles[0] === 'coordinator') {
     return <CoordinationPage key={user.id} />
   }

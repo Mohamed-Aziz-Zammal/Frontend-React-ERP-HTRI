@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Check, RefreshCw, Send, Truck, X } from 'lucide-react'
 import { apiRequest } from '../../api/client'
+import { Link } from 'react-router'
 import { format } from '../../features/dashboard/data'
 import { explain, pageSize, useResource, useSearchTerm, type Page } from '../logistics/logistics.api'
 import { Pager } from '../logistics/Pager'
@@ -12,7 +13,7 @@ type Candidate = {
   booking_reference: string; bt_number: string | null
 }
 type Item = Candidate & { approved: boolean; item_id: number }
-type Load = { id: number; priority: number; route: 'DIRECT' | 'PARK'; sent_at: string | null; items: Item[] }
+type Load = { id: number; priority: number; route: 'DIRECT' | 'PARK'; sent_at: string | null; items: Item[]; park_exit?: boolean }
 type Tab = 'prepare' | 'approve' | 'sent' | 'inbox'
 type Write = (path: string, body: object, success: (result: Load) => void) => void
 const titles = { prepare: 'À préparer', approve: 'À valider', sent: 'Envoyés à Ali', inbox: 'Voyages à affecter' }
@@ -32,14 +33,14 @@ function PriorityInput({ value, change }: { value: string; change: (value: strin
     onChange={e => change(e.target.value)} /></label>
 }
 
-function LoadCard({ load, write, notify }: { load: Load; write: Write; notify: (value: string) => void }) {
+function LoadCard({ load, write, notify, inbox }: { load: Load; write: Write; notify: (value: string) => void; inbox: boolean }) {
   const [priority, change] = useState(String(load.priority))
   const remaining = load.items.filter(item => !item.approved).length
   const base = 'planning/' + load.id + '/'
   return <section className="erp-panel plan-card">
     <div className="plan-tools">
       <span className="plan-rank">N° {load.priority}</span>
-      <h2>{load.items.length === 2 ? 'Groupage · 2 × 20 pieds' : 'Voyage individuel'}</h2>
+      <h2>{load.park_exit ? 'Sortie du parc' : load.items.length === 2 ? 'Groupage · 2 × 20 pieds' : 'Voyage individuel'}</h2>
       <span className="erp-tag">{load.route === 'DIRECT' ? 'Direct' : 'Via parc HTRI'}</span>
       {load.sent_at ? <span>Envoyé le {format(load.sent_at, true)}</span> :
         <form className="plan-tools" onSubmit={event => {
@@ -59,6 +60,7 @@ function LoadCard({ load, write, notify }: { load: Load; write: Write; notify: (
           <Send />{remaining === 1 ? 'Valider et envoyer à Ali' : 'Valider ce conteneur'}
         </button>}
     </div>)}
+    {inbox && <Link className="erp-btn blue" to={'/dispatch?item=' + load.items[0].item_id}>Affecter le voyage</Link>}
     {!load.sent_at && <button type="button" className="erp-btn" onClick={() => {
       if (window.confirm('Replacer les conteneurs dans « À préparer » et annuler les validations de ce brouillon ? Les BT existants sont conservés.')) {
         write(base + 'reset/', {}, () => notify('Conteneurs replacés dans « À préparer ».'))
@@ -170,7 +172,7 @@ export function PlanningPage({ inbox = false }: { inbox?: boolean }) {
     {!preparing && <p>{data?.count ?? '…'} voyage(s) · Priorité 1 en premier · Heure de Tunis</p>}
     {!error && !data && <p role="status">Chargement…</p>}
     {data?.count === 0 && <p className="erp-panel erp-empty">{preparing ? 'Aucun conteneur à préparer.' : 'Aucun voyage dans cette liste.'}</p>}
-    {loads.data?.results.map(load => <LoadCard key={load.id} load={load} write={write} notify={notify} />)}
+    {loads.data?.results.map(load => <LoadCard key={load.items[0].item_id} load={load} write={write} notify={notify} inbox={inbox} />)}
     {data && data.count > pageSize && <Pager page={page} go={go} count={data.count} />}
   </fieldset>
 }

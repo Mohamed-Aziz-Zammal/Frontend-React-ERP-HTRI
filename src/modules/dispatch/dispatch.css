@@ -1,0 +1,50 @@
+.dispatch { display: grid; align-content: start; gap: 16px; min-width: 0; padding: 0; border: 0; margin: 0; overflow-wrap: anywhere; font-size: 14px; color: #253d60; }
+.dispatch .erp-heading { margin-bottom: 2px; }
+.dispatch .erp-panel { min-width: 0; }
+.dispatch-tabs, .dispatch-line, .dispatch .log-pager, .dispatch .dispatch-check { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.dispatch-line, .dispatch .log-pager { padding: 12px 0; justify-content: space-between; }
+.dispatch-tabs { gap: 6px; background: #e9eff8; border-radius: 12px; padding: 5px; width: fit-content; }
+.dispatch-tabs button, .dispatch-metrics button { cursor: pointer; border-radius: 9px; padding: 10px 14px; font-weight: 600; }
+.dispatch-tabs [aria-pressed=true] { background: white; color: #144aab; box-shadow: 0 1px 4px #17345719; }
+.dispatch-metrics { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+.dispatch-metrics button { display: flex; justify-content: space-between; align-items: center; background: white; border: 1px solid var(--line); font-size: 13px; text-align: left; gap: 5px; }
+.dispatch-metrics strong { font-size: 21px; color: #17458c; }
+.dispatch-metrics [aria-pressed=true] { color: white; background: #194eaf; border-color: #194eaf; }
+.dispatch-metrics [aria-pressed=true] strong { color: white; }
+.dispatch article { border-top: 1px solid var(--line); padding: 18px 0 4px; }
+.dispatch-summary { display: grid; grid-template-columns: 1fr 1.15fr 1fr 1fr; gap: 12px; }
+.dispatch-summary strong { color: #194eaf; font-size: 16px; }
+.dispatch small { display: block; font-size: 12px; color: #586e8b; margin-top: 5px; }
+.dispatch-status { display: inline-block; border-radius: 8px; background: #e9f1ff; color: #13458c; font-weight: 600; padding: 5px 10px; }
+.dispatch-form { display: grid; gap: 16px; }
+.dispatch-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(245px,100%),1fr)); gap: 14px; }
+.dispatch label { display: grid; min-width: 0; gap: 6px; font-weight: 600; font-size: 13px; }
+.dispatch input:not([type=checkbox]), .dispatch select { max-width: 100%; min-width: 0; width: 100%; padding: 10px; background: white; border: 1px solid #bdcce1; border-radius: 8px; color: #152d50; font-size: 14px; font-weight: 400; }
+.dispatch input[type=search]:not([type=checkbox]) { width: min(340px,100%); }
+.dispatch input[type=checkbox] { accent-color: #1c57bd; width: 17px; height: 17px; }
+.dispatch .erp-btn { justify-self: start; white-space: normal; }
+.dispatch .dispatch-assignment, .dispatch-pool, .dispatch-park, .dispatch-total, .dispatch-notice { padding: 15px; border-radius: 10px; background: #f2f6fc; }
+.dispatch-pool h3, .dispatch-total { display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.dispatch-pool ul { margin-top: 10px; max-height: 390px; overflow: auto; }
+.dispatch-pool li { font-weight: 600; padding: 10px 2px; border-top: 1px solid #d9e3ef; }
+.dispatch-pool select, .dispatch details form { margin-top: 14px; }
+.dispatch-park { margin-top: 12px; background: #f7f9fd; }
+.dispatch-park b { display: block; font-size: 13px; margin-top: 6px; }
+.dispatch .late, .dispatch [role=alert] { color: #ab2f25; }
+.dispatch .soon { color: #985307; }
+.dispatch .safe { color: #126448; }
+.dispatch-notice { color: #126448; background: #e2f6ec; }
+.dispatch-total { color: white; background: #163968; align-items: center; }
+.dispatch-total strong { font-size: 23px; }
+.dispatch summary { cursor: pointer; font-weight: 650; }
+.dispatch details + details, .dispatch-line + .dispatch-line { border-top: 1px solid var(--line); padding-top: 12px; }
+@media (max-width: 960px) {
+  .dispatch-summary, .dispatch-metrics { grid-template-columns: repeat(2, minmax(0,1fr)); }
+}
+@media (max-width: 560px) {
+  .dispatch-tabs { display: grid; width: 100%; }
+  .dispatch-metrics button { padding: 9px; font-size: 12px; }
+  .dispatch .erp-buttons { flex-wrap: wrap; }
+  .dispatch .dispatch-line label { width: 100%; }
+  .dispatch input:not([type=checkbox]), .dispatch select { font-size: 16px; }
+}

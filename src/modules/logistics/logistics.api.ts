@@ -97,7 +97,7 @@ function validPage(data: unknown, path: string) {
   })
 }
 
-export function useResource<T>(path: string, version = 0): { data?: T; error?: string } {
+export function useResource<T>(path: string, version = 0, paginated = path.includes('?')): { data?: T; error?: string } {
   const [result, setResult] = useState<{ path: string; version: number; data?: T; error?: string }>()
   useEffect(() => {
     if (!path) return
@@ -107,7 +107,7 @@ export function useResource<T>(path: string, version = 0): { data?: T; error?: s
       if (signal.aborted) return
       try {
         const data = await apiRequest<T>(path, { signal })
-        if (!data || (path.includes('?') && !validPage(data, path))) {
+        if (!data || (paginated && !validPage(data, path))) {
           throw new Error('Réponse incomplète.')
         }
         if (!signal.aborted) setResult({ path, version, data })
@@ -116,6 +116,6 @@ export function useResource<T>(path: string, version = 0): { data?: T; error?: s
       }
     })
     return () => controller.abort()
-  }, [path, version])
+  }, [path, version, paginated])
   return result?.path === path && result.version === version ? result : {}
 }

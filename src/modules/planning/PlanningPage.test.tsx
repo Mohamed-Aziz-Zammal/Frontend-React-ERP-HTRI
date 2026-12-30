@@ -2,6 +2,7 @@
 import { afterEach, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { PlanningPage } from './PlanningPage'
+import { MemoryRouter } from 'react-router'
 
 const request = vi.fn<typeof fetch>()
 const first = { id: 10, container_number: 'DEMO-AZIZ-C1', flow: 'EXPORT', container_type: '20 GP',
@@ -50,7 +51,7 @@ it('groups two 20 foot containers and approves each before sending', async () =>
 it('shows the dispatcher a single read-only load with its two BTs', async () => {
   vi.stubGlobal('fetch', request)
   request.mockResolvedValueOnce(page(sent))
-  render(<PlanningPage inbox />)
+  render(<MemoryRouter><PlanningPage inbox /></MemoryRouter>)
   await screen.findByText('Groupage · 2 × 20 pieds')
   expect(screen.getByText('Via parc HTRI')).toBeTruthy()
   expect(screen.getByText(first.bt_number)).toBeTruthy()
