@@ -10,6 +10,8 @@ export function TransportSummary({ details }: { details: TransportDetails }) {
     {details.contact_phone && <p>Téléphone de contact : {details.contact_phone}</p>}
     {details.flow === 'EXPORT' ? <>
       <p>Lieu d’empotage : {details.customer_location}</p>
+      <p>Compagnie maritime : {details.shipping_line || 'Non renseignée'}</p>
+      {details.customer_instructions && <p className="export-note"><b>Consignes du client</b>{' '}{details.customer_instructions}</p>}
       <p>Navire : {details.vessel_name} · {date} · Type : {details.container_type}</p>
     </> : <>
       <p>Lieu de livraison : {details.customer_location}</p>

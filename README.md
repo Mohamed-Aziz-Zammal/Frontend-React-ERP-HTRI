@@ -2,6 +2,12 @@
 
 L’application utilise React, TypeScript et Vite. La phase 3 couvre la connexion par e-mail, le tableau de bord, la navigation selon les rôles et la gestion de session. Les huit routes métier affichent encore des pages d’attente.
 
+## Ouvrir un dossier export
+
+Dans le formulaire de création, choisissez **Export**. Saisissez la compagnie maritime du booking. Vous pouvez sélectionner MSC, Hapag-Lloyd, Messina Line ou Evergreen, ou écrire un autre nom (100 caractères maximum). Le nom du navire et le type de conteneur restent des champs distincts.
+
+Utilisez **Consignes du client** pour les demandes qui concernent tous les conteneurs du dossier, par exemple « Conteneurs propres, secs et sans odeur pour produits alimentaires ». Ce champ facultatif accepte 1 000 caractères. Vérifiez la compagnie et les consignes sur le récapitulatif après enregistrement ou dans le détail du dossier. Les anciens dossiers sans compagnie affichent « Non renseignée ».
+
 ## Démarrage local sous Windows
 
 1. Démarrer Django sur `127.0.0.1:8000` avec la configuration locale du projet Backend.

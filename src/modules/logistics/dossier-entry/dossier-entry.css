@@ -10,7 +10,15 @@
 .entry-draft fieldset { min-width: 0; border-top: 1px solid var(--line); padding: 10px 0 16px; }
 .entry-draft legend { padding-right: 10px; font-weight: 600; font-size: 12px; }
 .draft-fields { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,185px),1fr)); gap: 12px; align-items: start; }
-.draft-fields label { font-size: 12px; font-weight: 600; color: #52647e; }
+.draft-fields label, .export-instructions label { font-size: 12px; font-weight: 600; color: #52647e; }
+.export-instructions { margin-top: 12px; }
+.export-instructions textarea {
+  display: block; width: 100%; margin-top: 5px; padding: 10px; resize: vertical;
+  font: inherit; font-size: 14px; color: #182538; border: 1px solid #b9c8df; border-radius: 7px;
+}
+.export-instructions textarea:focus-visible { outline: 2px solid var(--blue); outline-offset: 1px; }
+.export-instructions textarea[aria-invalid=true] { border-color: #b72d24; }
+.transport-summary .export-note, .export-instructions .print-value { white-space: pre-wrap; overflow-wrap: anywhere; }
 .draft-fields input, .entry-picker input { display: block; width: 100%; margin-top: 5px; padding: 9px; border: 1px solid #b9c8df; border-radius: 7px; font-size: 14px; color: #182538; font-weight: 400; }
 
 .print-value { display: none; }
@@ -46,9 +54,10 @@
   .entry-draft .remove-line { float: none; margin: 0 0 10px; }
   .entry-picker input { flex-basis: 100%; }
   .entry-picker .erp-buttons { gap: 6px; }
-  .draft-fields input, .entry-picker input { font-size: 16px; }
+  .draft-fields input, .entry-picker input, .export-instructions textarea { font-size: 16px; }
 }
 @media print {
+  .export-instructions textarea { display: none; }
   .entry-draft .entry-mode, .entry-draft .entry-picker, .entry-draft button { display: none; }
   .entry-draft .sheet { break-inside: auto; }
   .entry-draft .print-value { display: block; overflow-wrap: anywhere; color: #182538; }

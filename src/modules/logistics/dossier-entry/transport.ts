@@ -4,6 +4,7 @@ import type { Transport } from './dossierEntry.types'
 export const initialTransport = {
   total_price: '', contact_phone: '', customer_location: '', vessel_at: '', vessel_name: '',
   expected_quantity: '', container_type: '', shipping_line: '', empty_return_location: '',
+  export_shipping_line: '', customer_instructions: '',
 }
 export type Draft = typeof initialTransport
 export type Flow = Transport['flow']
@@ -21,6 +22,8 @@ export function prepareTransport(flow: Flow, draft: Draft, errors: Errors): Tran
   if (!/^\d+$/.test(draft.expected_quantity) || quantity < 1 || quantity > 2147483647) {
     errors['transport.expected_quantity'] = 'Indiquez un nombre entier supérieur à zéro.'
   }
+  const instructions = draft.customer_instructions.trim()
   return { ...common, flow, expected_quantity: quantity, vessel_name: draft.vessel_name.trim(),
+    shipping_line: draft.export_shipping_line.trim(), ...(instructions && { customer_instructions: instructions }),
     container_type: draft.container_type.trim() }
 }

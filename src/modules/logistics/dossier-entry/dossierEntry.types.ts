@@ -6,7 +6,8 @@ export type Line = Selection & { key: number; container: Container; seal_number:
 
 type Route = {
   customer_location: string; vessel_at: string
-} & ({ flow: 'EXPORT'; vessel_name: string; expected_quantity: number; container_type: string }
+} & ({ flow: 'EXPORT'; vessel_name: string; expected_quantity: number; container_type: string
+       shipping_line: string; customer_instructions?: string }
   | { flow: 'IMPORT'; shipping_line: string; empty_return_location: string })
 
 type Commercial = { contact_phone: string; total_price: string }

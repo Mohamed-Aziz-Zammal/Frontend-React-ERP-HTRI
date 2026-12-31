@@ -84,6 +84,12 @@ it('opens an export without numbers or stale import fields', async () => {
   fresh()
   click('Export')
   expect(screen.queryByLabelText(/N° conteneur/)).toBeNull()
+  const carrier = screen.getByLabelText(/Compagnie maritime/) as HTMLInputElement
+  expect(carrier.value).toBe('')
+  expect(carrier.required).toBe(true)
+  expect(Array.from(carrier.list!.options, row => row.value)).toEqual(['MSC', 'Hapag-Lloyd', 'Messina Line', 'Evergreen'])
+  fill(/Compagnie maritime/, ' DEMO-AZIZ-Autre compagnie ')
+  fill(/Consignes du client/, ' DEMO-AZIZ-Conteneurs propres pour produits alimentaires ')
   fill(/Nom du navire/, 'DEMO-AZIZ-Ship')
   fill(/Type de conteneur/, '40 HC')
   fill(/Nombre de conteneurs/, '0')
@@ -95,8 +101,24 @@ it('opens an export without numbers or stale import fields', async () => {
   const body = JSON.parse(String(request.mock.calls[0][1]?.body))
   expect(body.containers).toEqual([])
   expect(body.transport.expected_quantity).toBe(6)
-  expect(body.transport.shipping_line).toBeUndefined()
+  expect(body.transport.shipping_line).toBe('DEMO-AZIZ-Autre compagnie')
+  expect(body.transport.customer_instructions).toBe('DEMO-AZIZ-Conteneurs propres pour produits alimentaires')
+  expect(screen.getByText(/DEMO-AZIZ-Autre compagnie/)).toBeTruthy()
+  expect(screen.getByText(/DEMO-AZIZ-Conteneurs propres/)).toBeTruthy()
   expect(body.transport.empty_return_location).toBeUndefined()
+})
+
+it('keeps export instructions and carrier out of the import payload', async () => {
+  request.mockResolvedValue(Response.json(receipt, { status: 201 }))
+  fresh()
+  click('Export')
+  fill(/Compagnie maritime/, 'DEMO-AZIZ-Export')
+  fill(/Consignes du client/, 'DEMO-AZIZ-Propre')
+  click('Import')
+  expect(screen.queryByLabelText(/Consignes du client/)).toBeNull()
+  click('Enregistrer le dossier')
+  await waitFor(() => expect(request).toHaveBeenCalledOnce())
+  expect(JSON.parse(String(request.mock.calls[0][1]?.body)).transport).toEqual(transport)
 })
 
 it('chooses existing records across pages and sends mixed lines without editing the originals', async () => {
