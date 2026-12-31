@@ -62,7 +62,7 @@ export function LoginPage() {
         <input id="password" name="password" type={visible ? 'text' : 'password'}
           autoComplete="current-password" placeholder="••••••••" required readOnly={busy}
           aria-invalid={invalid === 'password'} aria-describedby={message ? 'login-error' : undefined} />
-        <button type="button" className="reveal" disabled={busy} aria-controls="password"
+        <button type="button" className="reveal" disabled={busy} aria-controls="password" aria-pressed={visible}
           aria-label={visible ? 'Masquer le mot de passe' : 'Afficher le mot de passe'}
           onClick={() => setVisible(value => !value)}>
           {visible ? <EyeOff aria-hidden /> : <Eye aria-hidden />}

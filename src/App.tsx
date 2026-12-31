@@ -33,18 +33,20 @@ export default function App() {
   const { status } = useAuth()
   if (status === 'authenticated') return <AppRouter />
   return (
-    <main className="auth-layout">
-      <header className="brand-panel">
-        <div className="wordmark flex items-center">
-          <img src="/htri.svg" alt="" />
-          <strong>HTRI</strong> ERP
-        </div>
-        <p>Transport &amp;<br />logistique</p>
-      </header>
-      <section className="auth-panel">
-        <div className="auth-content"><SessionPanel /></div>
-        <footer>© {year} HTRI</footer>
+    <main className="erp auth-layout">
+      <svg className="auth-routes" aria-hidden="true" viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid slice">
+        <path d="M-20 655 Q92 646 183 505 T400 388 L990 430 Q1120 450 1234 280 T1480 180" />
+        <circle cx="183" cy="505" r="6" />
+        <circle cx="1234" cy="280" r="6" />
+      </svg>
+      <section className="erp-panel auth-panel">
+        <header className="erp-brand">
+          <span><img src="/htri.svg" alt="" /></span>
+          <div><strong>HTRI</strong><small>ERP Management</small></div>
+        </header>
+        <SessionPanel />
       </section>
+      <footer>© {year} HTRI · Transport et logistique</footer>
     </main>
   )
 }

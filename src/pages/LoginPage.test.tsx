@@ -22,6 +22,14 @@ function mount(state: Partial<AuthContextValue> = {}) {
   return auth
 }
 
+it('identifies the workspace and preserves password manager fields', () => {
+  mount()
+  expect(screen.getByText('ERP Management')).toBeTruthy()
+  expect(screen.getByRole('form', { name: 'Connexion' })).toBeTruthy()
+  expect(screen.getByLabelText('Adresse e-mail').getAttribute('autocomplete')).toBe('username')
+  expect(screen.getByLabelText('Mot de passe').getAttribute('autocomplete')).toBe('current-password')
+})
+
 it('requires valid credentials and focuses the invalid field', () => {
   const auth = mount()
   const submit = screen.getByText('Se connecter')
@@ -43,6 +51,7 @@ it('shows the password on demand and hides it on submission', () => {
   fireEvent.input(password, { target: { value: credentials.password } })
   fireEvent.click(screen.getByLabelText('Afficher le mot de passe'))
   expect(password.type).toBe('text')
+  expect(screen.getByLabelText('Masquer le mot de passe').getAttribute('aria-pressed')).toBe('true')
   fireEvent.click(screen.getByText('Se connecter'))
   expect(auth.login).toHaveBeenCalledExactlyOnceWith(credentials)
   expect(password.type).toBe('password')
