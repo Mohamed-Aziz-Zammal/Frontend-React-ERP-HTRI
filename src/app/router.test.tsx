@@ -86,6 +86,22 @@ it('sends roleless users to a dedicated page with logout and handles a new role'
   await waitFor(() => expect(path()).toBe('/dashboard'))
 })
 
+it('opens availability instead of a placeholder for the dispatcher fleet route', async () => {
+  const pool = { total: 1, available: 1, maintenance: 0, entries: [{ id: 1, label: 'DEMO-AZIZ-C', reason: null }] }
+  const request = vi.fn(async () => Response.json({ driver: pool, vehicle: pool, trailer: pool }))
+  vi.stubGlobal('fetch', request)
+  try {
+    mount('/fleet', connected(['dispatcher']))
+    await screen.findByLabelText('Filtrer · Camion')
+    expect(screen.getByLabelText('Filtrer · Remorque')).toBeTruthy()
+    expect(screen.getByLabelText('Filtrer · Chauffeur')).toBeTruthy()
+    expect(screen.queryByText(/en cours de préparation/)).toBeNull()
+    expect(request).toHaveBeenCalledOnce()
+  } finally {
+    vi.unstubAllGlobals()
+  }
+})
+
 it('clears the previous destination after explicit logout', async () => {
   const update = mount('/operations', connected(['planner']))
   update({ status: 'anonymous', user: null, signedOut: true })

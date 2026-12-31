@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Check, RefreshCw, Send, Truck, X } from 'lucide-react'
+import { RefreshCw, Send, Truck, X } from 'lucide-react'
 import { apiRequest } from '../../api/client'
 import { Link } from 'react-router'
 import { format } from '../../features/dashboard/data'
@@ -37,12 +37,15 @@ function PriorityInput({ value, change }: { value: string; change: (value: strin
 function LoadCard({ load, write, notify, inbox }: { load: Load; write: Write; notify: (value: string) => void; inbox: boolean }) {
   const [priority, change] = useState(String(load.priority))
   const remaining = load.items.filter(item => !item.approved).length
+  const splitRoute = inbox && load.items.some(row => row.route && row.route !== load.route)
   const base = 'planning/' + load.id + '/'
   return <section className="erp-panel plan-card">
     <div className="plan-tools">
       <span className="plan-rank">N° {load.priority}</span>
       <h2>{load.park_exit ? 'Sortie du parc' : load.items.length === 2 ? 'Groupage · 2 × 20 pieds' : 'Voyage individuel'}</h2>
-      {(!load.sent_at || inbox) && <span className="erp-tag">{load.route === 'DIRECT' ? 'Direct' : 'Via parc HTRI'}</span>}
+      {(!load.sent_at || inbox) && <span className="erp-tag">
+        {splitRoute ? 'Trajets différents' : load.route === 'DIRECT' ? 'Direct' : 'Via parc HTRI'}
+      </span>}
       {load.sent_at ? <span>Envoyé le {format(load.sent_at, true)}</span> :
         <form className="plan-tools" onSubmit={event => {
           event.preventDefault()
@@ -54,18 +57,21 @@ function LoadCard({ load, write, notify, inbox }: { load: Load; write: Write; no
     </div>
     {load.items.map(row => <div key={row.item_id} className="plan-line">
       <Details row={row} />
+      {splitRoute && <b>{(row.route ?? load.route) === 'DIRECT' ? 'Direct' : 'Via parc HTRI'}</b>}
       {row.approved && !inbox ? <div>
         <StageBadge stage={row.stage || (load.sent_at ? 'READY' : 'APPROVED')} />
         {load.sent_at && <p>{(row.route ?? load.route) === 'DIRECT' ? 'Direct' : 'Via parc HTRI'}</p>}
       </div> :
-        row.approved ? <span className="plan-ok"><Check size={16} />Validé</span> :
+        row.approved ? <StageBadge stage={load.park_exit ? 'PARKED' : 'READY'} /> :
         <button type="button" className="erp-btn blue" onClick={() => write(base + 'approve/',
           { item_id: row.item_id }, result => notify(result.sent_at
             ? 'Voyage transmis à Ali.' : 'Conteneur validé. Validez le second pour transmettre le voyage.'))}>
           <Send />{remaining === 1 ? 'Valider et envoyer à Ali' : 'Valider ce conteneur'}
         </button>}
     </div>)}
-    {inbox && <Link className="erp-btn blue" to={'/dispatch?item=' + load.items[0].item_id}>Affecter le voyage</Link>}
+    {inbox && <Link className="erp-btn blue" to={'/dispatch?item=' + load.items[0].item_id}>
+      <Truck />{load.park_exit ? 'Affecter la sortie' : 'Choisir le chauffeur et le matériel'}
+    </Link>}
     {!load.sent_at && <button type="button" className="erp-btn" onClick={() => {
       if (window.confirm('Replacer les conteneurs dans « À préparer » et annuler les validations de ce brouillon ? Les BT existants sont conservés.')) {
         write(base + 'reset/', {}, () => notify('Conteneurs replacés dans « À préparer ».'))

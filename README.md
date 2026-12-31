@@ -2,6 +2,27 @@
 
 L’application utilise React, TypeScript et Vite. La phase 3 couvre la connexion par e-mail, le tableau de bord, la navigation selon les rôles et la gestion de session. Les huit routes métier affichent encore des pages d’attente.
 
+## Répartiteur — première utilisation
+
+1. **Chauffeurs** permet de rechercher un nom ou un téléphone dans les listes **Actifs** et **Archivés**. Pour une nouvelle recrue, indiquez son nom et, si possible, son téléphone puis cliquez sur **Ajouter un chauffeur**. Cette fiche sert aux affectations et ne crée pas de compte de connexion. Pour un retour, utilisez **Réactiver** sur la fiche d’origine.
+2. Dans **Voyages à affecter**, vérifiez la priorité et les trajets de chaque conteneur, notamment si le groupage indique **Trajets différents**. Cliquez sur **Choisir le chauffeur et le matériel** ou, depuis le suivi, sur **Choisir le chauffeur**. Vérifiez le début prévu à Tunis, puis saisissez la fin ou choisissez une durée de 2, 4 ou 8 heures. Les trois listes apparaissent lorsque les deux horaires sont valides. Un changement d’horaire efface les sélections pour vérifier à nouveau la disponibilité.
+3. Filtrez chaque liste par nom, téléphone ou immatriculation, puis sélectionnez le chauffeur, le camion et la remorque. Décochez **Afficher uniquement les disponibles** pour voir les motifs de blocage. Relisez le récapitulatif et confirmez. Un groupage partage la première affectation.
+4. Après un appel, cherchez le numéro dans **Suivi des conteneurs** et vérifiez le booking et le BT. Cliquez sur **Mettre à jour la situation**. Dans **📞 Point avec le chauffeur**, utilisez **Démarrer** au départ, puis **Confirmer** à chaque étape annoncée. Ouvrir la fiche ne change pas l’état. Pour un groupage, confirmez les étapes de chaque conteneur séparément. **Toutes les étapes** affiche les filtres supplémentaires.
+5. Dans **Parc HTRI**, programmez la sortie si elle n’existe pas déjà. Après la dépose, chaque conteneur peut repartir séparément avec d’autres ressources. **Affecter la sortie** ouvre la fiche concernée. L’entrée au parc reste visible jusqu’au départ effectif.
+6. Confirmez la livraison au port en export et le retour du vide en import. Pour une prime, vérifiez le chauffeur et le BT, notamment après un passage au parc. Contrôlez le montant dans **Primes de la semaine** (lundi à dimanche).
+7. En cas de départ de l’entreprise, cliquez sur **Archiver** et confirmez. Une affectation ou un voyage en cours bloque l’archivage. Les primes et l’historique restent consultables.
+
+### Les deux parcs
+
+- **Parc automobile** permet au répartiteur de vérifier les disponibilités sur un créneau. La réservation se fait depuis le voyage.
+- **Parc HTRI** affiche en premier les conteneurs déposés 🅿️, avec l’entrée, la durée du séjour et la sortie éventuelle. **Vers le parc** affiche ceux qui sont déjà en route 🚛. **Passage au parc prévu** indique les autres passages programmés 📅. Les compteurs sont globaux et la recherche filtre uniquement la liste sélectionnée.
+
+### Repères pour un export
+
+⚪ En attente de validation chez le planificateur → 🟡 Validé, à affecter → 🟠 Affecté → 🚛 En route vers le dépôt → 📦 Vide récupéré → 🔵 En route vers le client → 🏭 Chez le client → 🟠 En chargement → 🟢 Chargé.
+
+En direct, passez à 🚛 En route vers le port puis ✅ Livré au port. Via le parc, confirmez d’abord 🚛 En route vers le parc puis 🅿️ Au parc plein. Programmez et affectez ensuite la sortie vers le port.
+
 ## Planificateur — première utilisation
 
 1. Ouvrez **Programme des voyages → À préparer**. Recherchez le booking et vérifiez le lieu, le rendez-vous et la date du navire. En export, attendez la saisie des numéros et des créneaux par la coordination. En import, le dossier arrive directement.

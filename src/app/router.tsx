@@ -52,6 +52,9 @@ function ModulePage({ route }: { route: ModuleRoute }) {
     return <FleetPage key={user.id + route.path} section={route.path} title={route.title} />
   }
   if (route.path === '/accounts') return <AccountsPage key={user.id} />
+  if (route.path === '/fleet' && user.roles.includes('dispatcher')) {
+    return <DispatchPage key={'fleet-' + user.id} fleetOnly />
+  }
   if (route.path === '/monitoring') {
     return <MonitoringPage key={[user.id, user.is_superuser, ...user.roles].join(':')}
       commercial={user.is_superuser || user.roles.includes('director')} />
@@ -60,7 +63,7 @@ function ModulePage({ route }: { route: ModuleRoute }) {
   if (route.path === '/export-planning') return <PlanningPage key={user.id} />
   if (route.path === '/dispatch') return <DispatchPage key={user.id} />
   if (route.path === '/park') return <DispatchPage key={'park-' + user.id} parkOnly
-    plannerPark={!user.is_superuser && user.roles.length === 1 && user.roles[0] === 'planner'} />
+    plannerPark={!user.is_superuser && !user.roles.includes('dispatcher')} />
   if (route.path === '/dispatch-inbox') return <PlanningPage key={'inbox-' + user.id} inbox />
   if (route.path === '/logistics') {
     return <LogisticsPage key={[user.id, user.is_superuser, ...user.roles].join(':')}

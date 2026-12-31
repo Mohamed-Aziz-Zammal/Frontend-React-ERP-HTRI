@@ -19,9 +19,63 @@ function mount(path = '/dispatch?item=8', parkOnly = false) {
 }
 afterEach(() => {
   cleanup()
+  vi.restoreAllMocks()
   request.mockReset()
   vi.unstubAllGlobals()
   document.cookie = 'csrftoken=; Max-Age=0'
+})
+
+it('filters resources and clears choices when the time window changes', async () => {
+  const availability = { driver: pool, vehicle: pool, trailer: pool }
+  request.mockResolvedValueOnce(Response.json(item))
+    .mockResolvedValueOnce(Response.json(availability)).mockResolvedValueOnce(Response.json(availability))
+  mount()
+  fireEvent.click(await screen.findByText('4 h'))
+  const field = await screen.findByLabelText('Camion')
+  expect((screen.getByLabelText(/Fin prévue/) as HTMLInputElement).value).toBe('2027-01-12T13:00')
+  fireEvent.change(field, { target: { value: '6' } })
+  fireEvent.change(screen.getByLabelText('Filtrer · Camion'), { target: { value: 'missing' } })
+  expect((field as HTMLSelectElement).value).toBe('')
+  fireEvent.change(screen.getByLabelText('Chauffeur'), { target: { value: '6' } })
+  fireEvent.click(screen.getByText('8 h'))
+  expect((await screen.findByLabelText('Chauffeur') as HTMLSelectElement).value).toBe('')
+  expect((screen.getByText('Confirmer l’affectation') as HTMLButtonElement).disabled).toBe(true)
+})
+
+it('creates, archives with confirmation and reactivates a driver, blocking reserved rows', async () => {
+  const driver = { id: 9, full_name: 'DEMO-AZIZ-New', phone: '71000000', is_active: true, reserved: false }
+  const empty = () => Response.json({ count: 0, results: [] })
+  request.mockResolvedValueOnce(empty()).mockResolvedValueOnce(empty())
+    .mockResolvedValueOnce(Response.json(driver, { status: 201 }))
+    .mockResolvedValueOnce(Response.json({ count: 1, results: [driver] }))
+    .mockResolvedValueOnce(new Response(null, { status: 204 })).mockResolvedValueOnce(empty())
+    .mockResolvedValueOnce(Response.json({ count: 1, results: [{ ...driver, is_active: false }] }))
+    .mockResolvedValueOnce(new Response(null, { status: 204 })).mockResolvedValueOnce(empty())
+    .mockResolvedValueOnce(Response.json({ count: 1, results: [{ ...driver, reserved: true }] }))
+  mount('/dispatch')
+  await screen.findByText(/Aucun conteneur/)
+  fireEvent.click(screen.getByText('Chauffeurs'))
+  await screen.findByText(/Aucun chauffeur/)
+  fireEvent.change(screen.getByLabelText(/Nom et prénom/), { target: { value: driver.full_name } })
+  fireEvent.change(screen.getByLabelText(/Téléphone/), { target: { value: driver.phone } })
+  fireEvent.click(screen.getByText('Ajouter un chauffeur'))
+  const archive = await screen.findByText('Archiver')
+  const confirm = vi.spyOn(window, 'confirm').mockReturnValueOnce(false).mockReturnValueOnce(true)
+  fireEvent.click(archive)
+  expect(request).toHaveBeenCalledTimes(4)
+  fireEvent.click(archive)
+  expect(confirm).toHaveBeenCalledTimes(2)
+  await screen.findByText(/Aucun chauffeur/)
+  fireEvent.click(screen.getByText('Archivés'))
+  fireEvent.click(await screen.findByText('Réactiver'))
+  await screen.findByText(/Aucun chauffeur/)
+  fireEvent.click(screen.getByText('Actifs'))
+  expect((await screen.findByText('Archiver') as HTMLButtonElement).disabled).toBe(true)
+  const writes = request.mock.calls.filter(([, opts]) => opts?.method === 'POST')
+  expect(writes.map(([url]) => url)).toEqual(['/api/v1/dispatch-drivers/',
+    '/api/v1/dispatch-drivers/9/archive/', '/api/v1/dispatch-drivers/9/reactivate/'])
+  expect(JSON.parse(String(writes[0][1]?.body))).toEqual({ full_name: driver.full_name, phone: driver.phone })
+  expect(new Headers(writes[1][1]?.headers).get('X-CSRFToken')).toBe('DEMO-AZIZ-token')
 })
 
 it('checks all three resources and sends a grouped assignment with CSRF', async () => {
@@ -64,12 +118,45 @@ it('submits only the next server-provided step and refreshes the history', async
   expect(screen.getByText(/Confirmer · En route vers le port/)).toBeTruthy()
 })
 
+it('separates parked units and planned arrivals and links to the right BT', async () => {
+  const counts = { park: 2, incoming: 0, planned: 3 }
+  request.mockResolvedValueOnce(Response.json({ count: 2, counts, results: [
+    { ...item, stage: 'PARKED', full: true, parked_at: trip.start, vessel_minutes: 80 },
+    { ...item, id: 9, container_number: 'DEMO-AZIZ-PARC-02', stage: 'PARKED', full: true,
+      parked_at: trip.start, exit_at: trip.start, vessel_minutes: 80 },
+  ] })).mockResolvedValueOnce(Response.json({ count: 1, counts, results: [item] }))
+  mount('/park', true)
+  await screen.findByText('DEMO-AZIZ-PARC-02')
+  expect(screen.getAllByText('🅿️').length).toBeGreaterThanOrEqual(2)
+  expect(screen.getByText(/Sortie à programmer/)).toBeTruthy()
+  expect(screen.getByRole('link', { name: 'Affecter la sortie' }).getAttribute('href')).toBe('/dispatch?item=9')
+  fireEvent.click(screen.getByRole('button', { name: /Passage au parc prévu/ }))
+  await screen.findByText('Choisir le chauffeur')
+  expect(request.mock.calls[1][0]).toContain('dispatch/?tab=planned')
+  expect(screen.queryByText('Programmer la sortie')).toBeNull()
+})
+
+it('opens the phone update for the selected container without advancing it', async () => {
+  const row = { ...item, stage: 'ASSIGNED', next: 'TO_DEPOT', next_label: 'En route vers le dépôt',
+    current: { ...trip, status: 'ASSIGNED', driver: 'DEMO-AZIZ-Driver' } }
+  request.mockResolvedValueOnce(Response.json({ count: 1, results: [row], counts: {} }))
+    .mockResolvedValueOnce(Response.json(row))
+  mount('/dispatch')
+  fireEvent.click(await screen.findByText('Mettre à jour la situation'))
+  await screen.findByText(/Point avec le chauffeur/)
+  expect(screen.getByText(/Démarrer · En route vers le dépôt/)).toBeTruthy()
+  expect(request.mock.calls.every(([, opts]) => opts?.method === 'GET')).toBe(true)
+})
+
 it('allows park departure planning without dispatch controls', async () => {
   request.mockResolvedValueOnce(Response.json({ count: 1, results: [{
     ...item, stage: 'PARKED', parked_at: trip.start, park_minutes: 75, vessel_minutes: 80,
   }] })).mockResolvedValueOnce(new Response(null, { status: 204 }))
     .mockResolvedValueOnce(Response.json({ count: 0, results: [] }))
-  mount('/park', true)
+  vi.stubGlobal('fetch', request)
+  document.cookie = 'csrftoken=DEMO-AZIZ-token'
+  render(<MemoryRouter><DispatchPage parkOnly plannerPark /></MemoryRouter>)
+  await waitFor(() => expect(request.mock.calls[0][0]).toContain('dispatch/park/'))
   const input = await screen.findByLabelText(/Départ du parc/)
   expect(screen.queryByText('Affecter')).toBeNull()
   expect(screen.getByText(/1 h 15 min/)).toBeTruthy()

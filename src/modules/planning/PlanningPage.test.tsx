@@ -65,6 +65,17 @@ it('shows the effective route and stage of each container in a sent pair', async
   expect(secondRow?.textContent).toContain('Via parc HTRI')
 })
 
+it('shows both routes to the dispatcher when a grouped load is rerouted', async () => {
+  vi.stubGlobal('fetch', request)
+  request.mockResolvedValueOnce(page({ ...sent, items: [
+    { ...sent.items[0], route: 'DIRECT' }, { ...sent.items[1], route: 'PARK' },
+  ] }))
+  render(<MemoryRouter><PlanningPage inbox /></MemoryRouter>)
+  await screen.findByText('Trajets différents')
+  expect(screen.getByText(first.container_number).closest('.plan-line')?.textContent).toContain('Direct')
+  expect(screen.getByText(second.container_number).closest('.plan-line')?.textContent).toContain('Via parc HTRI')
+})
+
 it('shows the dispatcher a single read-only load with its two BTs', async () => {
   vi.stubGlobal('fetch', request)
   request.mockResolvedValueOnce(page(sent))
