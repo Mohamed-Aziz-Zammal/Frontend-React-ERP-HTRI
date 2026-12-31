@@ -10,7 +10,7 @@ import { DataEntryDashboard } from './DataEntryDashboard'
 import { CoordinationPage } from '../../modules/coordination/CoordinationPage'
 import { DispatchPage } from '../../modules/dispatch/DispatchPage'
 import { PlannerDashboard } from '../../modules/planning/PlannerDashboard'
-import { MonitoringPage } from '../../modules/monitoring/MonitoringPage'
+import { DirectorDashboard } from '../../modules/monitoring/DirectorDashboard'
 import { FleetPage } from '../../modules/fleet/FleetPage'
 import { isDataEntryOnly } from '../../auth/permissions'
 
@@ -158,7 +158,7 @@ export function Dashboard() {
   if (!user.is_superuser && user.roles.length === 1 && user.roles[0] === 'fleet_manager') {
     return <FleetPage key={user.id} />
   }
-  if (!user.is_superuser && user.roles.includes('director')) return <MonitoringPage key={user.id} commercial />
+  if (!user.is_superuser && user.roles.includes('director')) return <DirectorDashboard key={user.id} />
   if (isDataEntryOnly(user)) return <DataEntryDashboard key={user.id} user={user} />
   if (!user.is_superuser && user.roles.length === 1 && user.roles[0] === 'planner') {
     return <PlannerDashboard key={user.id} />

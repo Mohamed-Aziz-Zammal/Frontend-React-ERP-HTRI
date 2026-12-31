@@ -2,6 +2,21 @@
 
 L’application utilise React, TypeScript et Vite. La phase 3 couvre la connexion par e-mail, le tableau de bord, la navigation selon les rôles et la gestion de session. Les huit routes métier affichent encore des pages d’attente.
 
+## Direction — suivi en lecture seule
+
+Dans **Tableau de bord**, choisissez **Tous les flux**, **Export** ou **Import**. Recherchez un client, un dossier, un booking, un conteneur ou un BT. La recherche conserve le dossier entier et les deux partenaires d’un groupage. Les compteurs couvrent toutes les pages.
+
+| Carte | Utilisation |
+|---|---|
+| Dossiers | Les échéances les plus proches des dossiers ouverts apparaissent en premier. Filtrez par état. **Voir** ouvre les coordonnées, le prix, les consignes et la progression. |
+| Voyages en cours | Voyages transmis à Ali et non terminés, y compris ceux en attente de ressources. Sélectionnez **Voyages terminés** pour les clôtures récentes. Un passage au parc ne double pas le voyage. |
+| Conteneurs prévus | Le compteur inclut les numéros manquants. La liste affiche les conteneurs enregistrés. Dépliez un numéro pour consulter les BT, les ressources et la chronologie. |
+| Au parc HTRI | Entrées confirmées, heure de dépôt et sortie éventuelle. **En route vers le parc** et **Passage prévu** permettent de suivre les arrivées. |
+
+**À surveiller** filtre les exports ouverts dont le navire est passé ou prévu dans les prochaines 24 heures, les dossiers avec des numéros manquants et les conteneurs à affecter. L’heure est celle de Tunis. Le tableau visible se recharge chaque minute.
+
+**Primes chauffeurs** affiche les montants par chauffeur du lundi au dimanche, indépendamment des filtres des dossiers. **Retour au tableau** restaure la sélection précédente.
+
 ## Répartiteur — première utilisation
 
 1. **Chauffeurs** permet de rechercher un nom ou un téléphone dans les listes **Actifs** et **Archivés**. Pour une nouvelle recrue, indiquez son nom et, si possible, son téléphone puis cliquez sur **Ajouter un chauffeur**. Cette fiche sert aux affectations et ne crée pas de compte de connexion. Pour un retour, utilisez **Réactiver** sur la fiche d’origine.

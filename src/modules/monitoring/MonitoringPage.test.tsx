@@ -2,6 +2,7 @@
 import { afterEach, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { MonitoringPage } from './MonitoringPage'
+import { DirectorDashboard } from './DirectorDashboard'
 
 const request = vi.fn<typeof fetch>()
 const row = {
@@ -68,6 +69,54 @@ it('explains the scope when no transport dossiers exist', async () => {
   request.mockResolvedValueOnce(Response.json({ count: 0, results: [], summary: {} }))
   fireEvent.click(screen.getByText('Import'))
   await screen.findByText('Aucun dossier dans cette sélection.')
+})
+
+it('keeps the director in the selected park view after checking a dossier and its instructions', async () => {
+  vi.stubGlobal('fetch', request)
+  const line = { ...parked, load: 9, dossier: row.id, reference: row.reference, customer: row.customer,
+    booking: row.booking, flow: row.flow, vessel_at: row.vessel_at, exit_at: row.vessel_at }
+  const summary = { ...board.summary, active: 1, completed: 2, registered_count: 5, missing: 1, soon: 1, ready: 1 }
+  request.mockImplementation(async url => {
+    const path = String(url)
+    if (path.endsWith('/7/')) return Response.json({ ...detail, customer_instructions: 'DEMO-AZIZ-Propre' })
+    if (path.includes('view=park')) return Response.json({ ...board, summary, kind: 'items', results: [{ id: 1, items: [line] }] })
+    return Response.json({ ...board, summary, kind: 'dossiers' })
+  })
+  render(<DirectorDashboard />)
+  await screen.findByText('4 / 6')
+  fireEvent.click(screen.getByRole('button', { name: /Au parc HTRI/ }))
+  await screen.findByText('Au parc plein')
+  expect(screen.getByText('Sortie prévue · 22/02/2027 10:00')).toBeTruthy()
+  fireEvent.click(screen.getByText('Voir le dossier'))
+  await screen.findByText(/DEMO-AZIZ-Propre/)
+  expect(screen.queryByText('Programmer la sortie')).toBeNull()
+  fireEvent.click(screen.getByText('Retour au tableau'))
+  await screen.findByText('Au parc plein')
+  expect(request.mock.calls.at(-1)?.[0]).toContain('view=park')
+  expect(request.mock.calls.every(([, opts]) => opts?.method === 'GET')).toBe(true)
+})
+
+it('checks a group, container list and deadline from the director counters', async () => {
+  vi.stubGlobal('fetch', request)
+  const summary = { ...board.summary, active: 1, completed: 0, registered_count: 5, soon: 1 }
+  const line = { ...parked, load: 3, dossier: 7 }
+  request.mockImplementation(async url => {
+    const path = String(url)
+    if (path.includes('view=active')) return Response.json({ ...board, summary, kind: 'journeys',
+      results: [{ id: 3, items: [line, { ...line, id: 12, number: 'DEMO-AZIZ-C6' }] }] })
+    if (path.includes('view=containers')) return Response.json({ ...board, summary, kind: 'containers', results: [line] })
+    return Response.json({ ...board, summary, kind: 'dossiers' })
+  })
+  render(<DirectorDashboard />)
+  await screen.findByText('4 / 6')
+  fireEvent.click(screen.getByRole('button', { name: /Voyages en cours/ }))
+  await screen.findByText(/Groupage 2 × 20 pieds/)
+  expect(screen.getAllByText('Au parc plein')).toHaveLength(2)
+  fireEvent.click(screen.getByRole('button', { name: /Conteneurs prévus/ }))
+  await screen.findByText('Conteneurs enregistrés · 1')
+  fireEvent.click(screen.getByRole('button', { name: /Navire sous 24 h/ }))
+  await screen.findByText('Navire sous 24 h · 1')
+  expect(request.mock.calls.at(-1)?.[0]).toContain('view=soon')
 })
 
 it('reports permission failures and can retry', async () => {

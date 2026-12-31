@@ -1,6 +1,8 @@
 import './stages.css'
 
 const stages = {
+  COORDINATION: ['Rendez-vous à fixer', 'grey', '📅'],
+  PLANNING: ['À planifier', 'grey', '⚪'],
   VALIDATION: ['En attente de validation', 'grey', '⚪'],
   APPROVED: ['Validé · groupage en attente', 'gold', '🟡'],
   READY: ['Validé · à affecter', 'gold', '🟡'],

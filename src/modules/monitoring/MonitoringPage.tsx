@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { ArrowLeft, CheckCircle, ChevronRight, Clock, FolderOpen, RefreshCw, Search, Truck } from 'lucide-react'
 import { format } from '../../features/dashboard/data'
 import { Bonuses } from '../dispatch/Bonuses'
+import { StageBadge } from '../planning/StageBadge'
 import { pageSize, useSearchTerm } from '../logistics/logistics.api'
 import { Pager } from '../logistics/Pager'
 import { useMonitoring, type Board, type Container, type Detail, type Filter, type Row } from './monitoring'
@@ -30,24 +31,43 @@ function Status({ row }: { row: Row }) {
   </div>
 }
 
-function ContainerCard({ item }: { item: Container }) {
+export function Dossiers({ rows, open }: { rows: Row[]; open: (id: number) => void }) {
+  return <div className="erp-table"><table>
+    <thead><tr><th>Dossier / Booking</th><th>Client</th><th>Navire / Arrivée</th>
+      <th>Terminés / Total</th><th>Restants</th><th>Statut</th><th>Détails</th></tr></thead>
+    <tbody>{rows.map(row => <tr key={row.id}>
+      <td data-label="Dossier / Booking"><b>{row.reference}</b><small>{row.flow} · {row.booking || '—'}</small></td>
+      <td data-label="Client">{row.customer}<small>{row.location}</small></td>
+      <td data-label="Navire / Arrivée">{format(row.vessel_at, true)}<small>{row.vessel || row.flow}</small></td>
+      <td data-label="Terminés / Total"><Progress row={row} /></td>
+      <td data-label="Restants"><b>{row.remaining}</b>{row.parked > 0 && <small>🅿️ {row.parked} au parc</small>}
+        {row.unregistered > 0 && <small>{row.unregistered} sans numéro</small>}</td>
+      <td data-label="Statut"><Status row={row} /></td>
+      <td data-label="Détails"><button className="erp-btn" aria-label={'Ouvrir ' + row.reference}
+        onClick={() => open(row.id)}>Voir</button></td>
+    </tr>)}</tbody>
+  </table></div>
+}
+
+export function ContainerCard({ item, parkDatesVisible = false }: { item: Container; parkDatesVisible?: boolean }) {
   const current = item.trips.at(-1)
   return <details className="monitor-container">
     <summary>
       <span><b>{item.number}</b><small>{item.type || 'Type non renseigné'}</small></span>
-      <span><b className={item.finished ? 'monitor-success' : ''}>{item.label}</b>
+      <span><StageBadge stage={item.stage} label={item.label} />
         <small>{item.route ? (item.route === 'PARK' ? 'Via parc HTRI' : 'Direct') + ' · Priorité ' + item.priority : 'Trajet à définir'}</small>
       </span>
-      <span>{current?.bt || 'Sans BT'}<small>{current?.ended ? 'Voyage terminé' :
+      <span>{current?.bt || 'Sans BT'}<small>{item.stage === 'PARKED' && !item.exit_at ? 'Sortie à programmer' : current?.ended ? 'Voyage terminé' :
         current?.driver || 'Sans chauffeur'}</small></span>
       <ChevronRight size={17} aria-hidden />
     </summary>
     <div className="monitor-history">
+      {item.load && <p>Voyage n° {item.load}</p>}
       {item.appointment && <p>Rendez-vous client · {format(item.appointment, true)}</p>}
       {item.approved_at && <p>Validation · {format(item.approved_at, true)}</p>}
       {item.sent_at && <p>Envoi à l’exploitation · {format(item.sent_at, true)}</p>}
-      {item.parked_at && <p>Entrée au parc · {format(item.parked_at, true)}</p>}
-      {item.exit_at && <p>Sortie prévue · {format(item.exit_at, true)}</p>}
+      {!parkDatesVisible && item.parked_at && <p>Entrée au parc · {format(item.parked_at, true)}</p>}
+      {!parkDatesVisible && item.exit_at && <p>Sortie prévue · {format(item.exit_at, true)}</p>}
       {item.trips.map(trip => <div className="monitor-leg" key={trip.bt}>
         <b>{trip.bt} · {trip.status}</b>
         <p>{[trip.driver, trip.truck, trip.trailer].filter(Boolean).join(' · ') || 'Ressources non affectées'}</p>
@@ -63,7 +83,7 @@ function ContainerCard({ item }: { item: Container }) {
   </details>
 }
 
-function DossierDetail({ row, commercial }: { row: Detail; commercial: boolean }) {
+export function DossierDetail({ row, commercial }: { row: Detail; commercial: boolean }) {
   const [stage, filter] = useState('')
   const selected = stage && row.distribution[stage] ? stage : ''
   return <>
@@ -76,10 +96,12 @@ function DossierDetail({ row, commercial }: { row: Detail; commercial: boolean }
       <div className="monitor-meta">
         <div><small>{row.flow === 'IMPORT' ? 'Livraison' : 'Empotage'}</small>{row.location}</div>
         <div><small>{row.vessel || 'Arrivée au port'}</small>{format(row.vessel_at, true)}</div>
-        {row.shipping_line && <div><small>Retour du vide · {row.shipping_line}</small>{row.empty_return_location}</div>}
+        {row.shipping_line && <div><small>Compagnie maritime</small>{row.shipping_line}</div>}
+        {row.flow === 'IMPORT' && <div><small>Retour du vide</small>{row.empty_return_location || '—'}</div>}
         {commercial && row.phone && <div><small>Téléphone</small>{row.phone}</div>}
         {commercial && row.total_price && <div><small>Prix total du dossier</small>{row.total_price} TND</div>}
       </div>
+      {commercial && row.customer_instructions && <p className="direction-note"><b>Consignes du client · </b>{row.customer_instructions}</p>}
       <div className="monitor-line">
         <Progress row={row} />
         <span>{row.flow === 'EXPORT' ? 'Livrés au port' : 'Vides restitués'} <b>{row.completed}</b></span>
@@ -167,21 +189,7 @@ export function MonitoringPage({ commercial }: { commercial: boolean }) {
               ? 'Aucun dossier dans cette sélection.'
               : 'Aucun dossier import ou export à suivre. Les anciens dossiers sans flux renseigné ne figurent pas ici.'}
           </p>}
-          {!!data?.results.length && <div className="erp-table">
-            <table><thead><tr><th>Dossier / Booking</th><th>Client</th><th>Navire / Arrivée</th>
-              <th>Terminés / Total</th><th>Restants</th><th>Statut</th><th>Détails</th></tr></thead>
-              <tbody>{data.results.map(row => <tr key={row.id}>
-                <td data-label="Dossier / Booking"><b>{row.reference}</b><small>{row.flow} · {row.booking || '—'}</small></td>
-                <td data-label="Client">{row.customer}<small>{row.location}</small></td>
-                <td data-label="Navire / Arrivée">{format(row.vessel_at, true)}<small>{row.vessel || row.flow}</small></td>
-                <td data-label="Terminés / Total"><Progress row={row} /></td>
-                <td data-label="Restants"><b>{row.remaining}</b>{row.parked > 0 && <small>{row.parked} au parc</small>}</td>
-                <td data-label="Statut"><Status row={row} /></td>
-                <td data-label="Détails"><button className="erp-btn" aria-label={'Ouvrir ' + row.reference}
-                  onClick={() => select(row.id)}>Voir<ChevronRight /></button></td>
-              </tr>)}</tbody>
-            </table>
-          </div>}
+          {!!data?.results.length && <Dossiers rows={data.results} open={select} />}
           {data && data.count > pageSize && <Pager count={data.count} page={page} go={go} />}
         </section>
       </>}

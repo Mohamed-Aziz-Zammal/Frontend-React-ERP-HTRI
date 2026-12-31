@@ -15,6 +15,7 @@ export type Board = Page<Row> & {
   as_of: string
 }
 export type Container = {
+  load?: number | null
   id: number; number: string; type: string; appointment: string | null; stage: string; label: string
   finished: boolean; route: 'DIRECT' | 'PARK' | null; priority: number | null; approved_at: string | null
   sent_at: string | null; parked_at: string | null; exit_at: string | null
@@ -23,11 +24,12 @@ export type Container = {
   events: { id: number; at: string; description: string; bt: string; user: string | null }[]
 }
 export type Detail = Row & {
+  customer_instructions?: string
   containers: Container[]; distribution: Record<string, number>; shipping_line: string; empty_return_location: string
 }
 
 // Keep expanded histories mounted while refreshing, but never show the previous search or dossier.
-export function useMonitoring<T extends Board | Detail>(path: string, version: number): { data?: T; error?: string } {
+export function useMonitoring<T extends (Page<unknown> & { summary: object }) | Detail>(path: string, version: number): { data?: T; error?: string } {
   const [snapshot, set] = useState<{ path: string; data?: T; error?: string }>()
   useEffect(() => {
     if (!path) return

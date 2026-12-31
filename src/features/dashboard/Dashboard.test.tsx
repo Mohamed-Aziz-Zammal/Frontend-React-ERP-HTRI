@@ -78,10 +78,10 @@ it('opens the monthly cost dashboard for fleet managers', async () => {
 it('opens the read-only dossier dashboard for the director', async () => {
   request.mockResolvedValueOnce(Response.json({ count: 0, results: [], summary: {} }))
   mount(['director'])
-  await screen.findByRole('heading', { name: 'Suivi des dossiers' })
+  await screen.findByRole('heading', { name: 'Vue d’ensemble' })
   await screen.findByText(/Aucun dossier import ou export à suivre/)
   expect(request).toHaveBeenCalledOnce()
-  expect(request.mock.calls[0][0]).toBe('/api/v1/dossier-monitoring/?page=1')
+  expect(request.mock.calls[0][0]).toBe('/api/v1/dossier-monitoring/direction/?view=dossiers&page=1')
   expect(screen.queryByText('Préparer un dossier')).toBeNull()
 })
 
