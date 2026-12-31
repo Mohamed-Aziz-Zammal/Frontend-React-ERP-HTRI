@@ -118,7 +118,8 @@ it.each(moduleRoutes)('protects $path against anonymous access and allows superu
 const expected: Record<BusinessRole, string[]> = {
   data_entry: ['/customers', '/logistics'],
   coordinator: ['/coordination'],
-  planner: ['/logistics', '/export-planning', '/park', '/operations', '/operations/new'],
+  planner: ['/logistics', '/export-planning', '/park', '/operations', '/operations/new', '/monitoring'],
+  director: ['/monitoring'],
   dispatcher: ['/logistics', '/dispatch-inbox', '/dispatch', '/park', '/operations', '/fleet'],
   fleet_manager: ['/fleet', '/fleet/monitoring', '/maintenance', '/inventory'],
 }

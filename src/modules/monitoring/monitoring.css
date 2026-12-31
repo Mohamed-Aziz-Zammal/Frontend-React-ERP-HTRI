@@ -1,0 +1,63 @@
+.monitor { display: grid; gap: 16px; min-width: 0; font-size: 14px; color: #233957; overflow-wrap: anywhere; }
+.monitor .erp-panel { min-width: 0; }
+.monitor .erp-heading { margin: 0; }
+.monitor .erp-buttons, .monitor-line, .monitor-switch, .monitor-totals, .monitor .log-pager { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.monitor-line, .monitor .log-pager, .monitor-totals { justify-content: space-between; }
+.monitor .log-pager { margin-top: 15px; }
+.monitor-switch button, .monitor select, .monitor-search { border: 1px solid #cedbec; background: white; border-radius: 9px; padding: 9px 13px; font-size: 13px; font-weight: 600; cursor: pointer; }
+.monitor-switch button[aria-pressed=true] { color: white; background: #204fa7; border-color: #204fa7; }
+.monitor-search { display: flex; align-items: center; gap: 8px; width: min(100%,360px); color: #63738b; }
+.monitor-search input { min-width: 0; flex: 1; font-weight: 400; }
+.monitor select { max-width: 100%; }
+.monitor-cards { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 12px; }
+.monitor-cards button { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 7px; text-align: left; cursor: pointer; color: #415878; }
+.monitor-cards svg { grid-column: 2; grid-row: 1 / 3; width: 38px; height: 38px; padding: 9px; border-radius: 12px; background: #edf2fa; }
+.monitor-cards strong { font-size: 28px; line-height: 1.1; color: #193659; font-variant-numeric: tabular-nums; }
+.monitor-cards button[aria-pressed=true], .monitor-cards button:hover { border-color: #3f73c7; box-shadow: inset 0 0 0 1px #3f73c7; }
+.monitor-cards span { font-size: 13px; font-weight: 600; }
+.monitor-totals { background: #163660; color: #e1ecff; padding: 14px 22px; border-radius: 12px; font-size: 13px; }
+.monitor-totals b { color: #fff; margin-left: 8px; font-size: 18px; }
+.monitor-totals button { border-bottom: 1px dotted #bfd2ee; cursor: pointer; }
+.monitor small { display: block; margin-top: 4px; color: #5b708e; font-size: 12px; font-weight: 400; }
+.monitor .erp-table td { white-space: normal; min-width: 86px; }
+.monitor .erp-table th { white-space: nowrap; }
+.monitor-progress { min-width: 110px; display: grid; gap: 6px; }
+.monitor-progress span { display: flex; justify-content: space-between; gap: 8px; font-size: 12px; font-variant-numeric: tabular-nums; }
+.monitor-progress progress { width: 100%; height: 7px; appearance: none; border: 0; background: #e3ebf6; border-radius: 8px; overflow: hidden; accent-color: #19846a; }
+.monitor-progress progress::-webkit-progress-bar { background: #e3ebf6; }
+.monitor-progress progress::-webkit-progress-value { background: #19846a; border-radius: 8px; }
+.monitor-tag { display: inline-block; font-size: 12px; font-weight: 600; padding: 5px 9px; border-radius: 8px; }
+.monitor .finished svg, .monitor-tag.finished { background: #e1f6ed; color: #116245; }
+.monitor .running svg, .monitor-tag.running { background: #e4efff; color: #1d509f; }
+.monitor .waiting svg, .monitor-tag.waiting, .monitor p.monitor-pending { background: #fff3dd; color: #83490a; }
+.monitor small.monitor-alert { color: #b13827; }
+.monitor-meta { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(190px, 100%), 1fr)); gap: 14px; padding: 15px 0; margin: 16px 0; border-block: 1px solid var(--line); }
+.monitor-meta small { margin: 0 0 4px; }
+.monitor p.monitor-pending { margin-top: 14px; padding: 12px; border-radius: 8px; font-size: 13px; }
+.monitor section .monitor-switch { margin: 16px 0; }
+.monitor-container { border-top: 1px solid var(--line); }
+.monitor-container summary { cursor: pointer; display: grid; grid-template-columns: 1fr 1.25fr 1fr auto; gap: 12px; align-items: center; padding: 15px 4px; }
+.monitor-container summary::-webkit-details-marker { display: none; }
+.monitor-container[open] summary svg { transform: rotate(90deg); }
+.monitor-success { color: #116245; }
+.monitor-history { padding: 16px; border-radius: 10px; background: #f4f8fe; margin-bottom: 12px; }
+.monitor-history p { color: #3e5575; font-size: 13px; }
+.monitor-leg { background: white; border: 1px solid var(--line); border-radius: 8px; padding: 12px; margin-top: 10px; }
+.monitor-history li { margin-top: 12px; padding-left: 10px; border-left: 3px solid #84a8df; font-size: 13px; }
+@media (max-width: 980px) {
+  .monitor-cards { grid-template-columns: repeat(2, minmax(0,1fr)); }
+  .monitor-totals { display: grid; grid-template-columns: 1fr 1fr; padding: 14px; }
+  .monitor-totals button { justify-self: start; }
+}
+@media (max-width: 640px) {
+  .monitor-cards button { padding: 12px; }
+  .monitor-cards svg { width: 26px; height: 26px; padding: 5px; }
+  .monitor-container summary { grid-template-columns: 1fr auto; }
+  .monitor-container summary svg { grid-column: 2; grid-row: 1 / 4; }
+  .monitor-container summary span { grid-column: 1; }
+  .monitor-search input { font-size: 16px; }
+  .monitor .erp-table td { min-width: 0; }
+  .monitor-progress { min-width: 0; }
+  .monitor-switch { gap: 5px; }
+  .monitor-switch button { padding: 8px 10px; }
+}

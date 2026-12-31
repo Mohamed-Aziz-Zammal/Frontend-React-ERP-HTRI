@@ -1,6 +1,6 @@
 import type { ApiError } from '../api/errors.ts'
 
-export const businessRoles = ['data_entry', 'coordinator', 'planner', 'dispatcher', 'fleet_manager'] as const
+export const businessRoles = ['data_entry', 'coordinator', 'planner', 'dispatcher', 'fleet_manager', 'director'] as const
 export type BusinessRole = typeof businessRoles[number]
 
 export interface CurrentUser {
