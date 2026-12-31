@@ -22,6 +22,7 @@ export const moduleRoutes: readonly ModuleRoute[] = [
   { path: '/maintenance', title: 'Maintenance', roles: ['fleet_manager'] },
   { path: '/inventory', title: 'Stock et achats', roles: ['fleet_manager'] },
   { path: '/monitoring', title: 'Suivi des dossiers', roles: ['director', 'planner'] },
+  { path: '/accounts', title: 'Comptes', roles: [] },
 ]
 
 export function canAccess(user: CurrentUser, route: ModuleRoute) {

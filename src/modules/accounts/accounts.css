@@ -1,0 +1,23 @@
+.account-counts, .account-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(215px, 100%), 1fr)); gap: 12px; margin-bottom: 18px; }
+.account-counts button { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 13px; color: var(--muted); }
+.account-counts button[aria-pressed=true] { border-color: var(--blue); color: var(--blue); background: #eff5ff; }
+.account-counts strong { font-size: 23px; }
+.account-toolbar { display: flex; align-items: end; flex-wrap: wrap; gap: 12px; margin-bottom: 12px; }
+.account-toolbar label:first-child { flex: 1 1 280px; }
+.accounts label { display: grid; gap: 6px; font-size: 12px; font-weight: 600; }
+.accounts input:not([type=checkbox]) { min-width: 0; padding: 10px; background: white; border-radius: 8px; border: 1px solid #ccd7e4; font-size: 13px; }
+.accounts .account-role { display: flex; gap: 10px; align-items: center; padding: 12px; background: #f5f8fc; border-radius: 8px; }
+.accounts fieldset { min-width: 0; margin-top: 18px; }
+.accounts legend { font-weight: 700; font-size: 14px; margin-bottom: 12px; }
+.accounts form .erp-buttons { margin-top: 18px; }
+.accounts .erp-btn.danger { color: #a52c2c; border-color: #edc8c8; }
+.accounts td { font-variant-numeric: tabular-nums; }
+.accounts td small { display: block; color: var(--muted); font-weight: 500; font-size: 11px; }
+.accounts [data-state="Connecté"], .account-notice { background: #e6f6ef; color: #127651; }
+.accounts [data-state="Suspendu"] { background: #fff0f0; color: #a52c2c; }
+.account-notice { padding: 12px; margin-bottom: 16px; border-radius: 8px; }
+@media (max-width: 620px) {
+  .account-counts { grid-template-columns: 1fr 1fr; }
+  .account-counts button { padding: 10px; font-size: 12px; }
+  .accounts .erp-buttons { flex-wrap: wrap; }
+}

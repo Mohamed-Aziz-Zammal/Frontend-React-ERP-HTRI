@@ -5,6 +5,7 @@ import { PlanningPage } from '../modules/planning/PlanningPage'
 import { DispatchPage } from '../modules/dispatch/DispatchPage'
 import { MonitoringPage } from '../modules/monitoring/MonitoringPage'
 import { FleetPage } from '../modules/fleet/FleetPage'
+import { AccountsPage } from '../modules/accounts/AccountsPage'
 import { CustomersPage } from '../modules/customers/CustomersPage'
 import { AppLayout } from '../layouts/AppLayout'
 import { Dashboard } from '../features/dashboard/Dashboard'
@@ -50,6 +51,7 @@ function ModulePage({ route }: { route: ModuleRoute }) {
     (route.path === '/fleet' || route.path === '/fleet/monitoring' || route.path === '/inventory' || route.path === '/maintenance')) {
     return <FleetPage key={user.id + route.path} section={route.path} title={route.title} />
   }
+  if (route.path === '/accounts') return <AccountsPage key={user.id} />
   if (route.path === '/monitoring') {
     return <MonitoringPage key={[user.id, user.is_superuser, ...user.roles].join(':')}
       commercial={user.is_superuser || user.roles.includes('director')} />

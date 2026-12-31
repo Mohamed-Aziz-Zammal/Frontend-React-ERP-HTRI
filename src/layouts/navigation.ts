@@ -3,6 +3,7 @@ import { canAccess, moduleRoutes } from '../auth/permissions'
 import type { CurrentUser, BusinessRole } from '../auth/auth.types'
 
 const sections = [
+  { title: 'Administration', paths: ['/accounts'] },
   { title: 'Suivi', paths: ['/monitoring'] },
   { title: 'Gestion flotte', paths: ['/fleet', '/fleet/monitoring', '/maintenance'] },
   { title: 'Transport', paths: ['/coordination', '/export-planning', '/dispatch-inbox', '/dispatch', '/park', '/operations', '/operations/new'] },
@@ -10,6 +11,7 @@ const sections = [
 ]
 
 const items = {
+  '/accounts': [Users, 'Comptes, accès et temps de connexion'],
   '/monitoring': [ChartNoAxesCombined, 'Avancement des dossiers import et export'],
   '/dispatch': [Truck, 'Ressources, suivi et primes'],
   '/park': [Container, 'Conteneurs au parc et sorties'],
