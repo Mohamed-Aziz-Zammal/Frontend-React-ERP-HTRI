@@ -4,6 +4,7 @@ import { CoordinationPage } from '../modules/coordination/CoordinationPage'
 import { PlanningPage } from '../modules/planning/PlanningPage'
 import { DispatchPage } from '../modules/dispatch/DispatchPage'
 import { MonitoringPage } from '../modules/monitoring/MonitoringPage'
+import { FleetPage } from '../modules/fleet/FleetPage'
 import { CustomersPage } from '../modules/customers/CustomersPage'
 import { AppLayout } from '../layouts/AppLayout'
 import { Dashboard } from '../features/dashboard/Dashboard'
@@ -44,6 +45,10 @@ function ModulePage({ route }: { route: ModuleRoute }) {
         <ReturnLink />
       </>
     )
+  }
+  if ((user.is_superuser || user.roles.includes('fleet_manager')) &&
+    (route.path === '/fleet' || route.path === '/fleet/monitoring' || route.path === '/inventory' || route.path === '/maintenance')) {
+    return <FleetPage key={user.id + route.path} section={route.path} title={route.title} />
   }
   if (route.path === '/monitoring') {
     return <MonitoringPage key={[user.id, user.is_superuser, ...user.roles].join(':')}

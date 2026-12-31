@@ -10,6 +10,7 @@ import { DataEntryDashboard } from './DataEntryDashboard'
 import { CoordinationPage } from '../../modules/coordination/CoordinationPage'
 import { DispatchPage } from '../../modules/dispatch/DispatchPage'
 import { MonitoringPage } from '../../modules/monitoring/MonitoringPage'
+import { FleetPage } from '../../modules/fleet/FleetPage'
 import { isDataEntryOnly } from '../../auth/permissions'
 
 const colors = ['#2e69df', '#ff9c46', '#8b73d9', '#20ae84', '#90a1bb', '#53b9d9']
@@ -153,6 +154,9 @@ function Overview({ user }: { user: CurrentUser }) {
 export function Dashboard() {
   const { user } = useAuth()
   if (!user) return null
+  if (!user.is_superuser && user.roles.length === 1 && user.roles[0] === 'fleet_manager') {
+    return <FleetPage key={user.id} />
+  }
   if (!user.is_superuser && user.roles.includes('director')) return <MonitoringPage key={user.id} commercial />
   if (isDataEntryOnly(user)) return <DataEntryDashboard key={user.id} user={user} />
   if (!user.is_superuser && user.roles.length === 1 && user.roles[0] === 'dispatcher') {

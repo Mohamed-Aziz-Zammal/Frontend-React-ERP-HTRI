@@ -35,14 +35,20 @@ afterEach(() => {
 
 it.each([
   ['planner', 'operations,containers,dossiers,bookings'],
-  ['fleet_manager', 'vehicles,drivers,maintenance-interventions,articles'],
 ] as const)('only fetches permitted resources for %s', async (role, endpoints) => {
   request.mockImplementation(async () => Response.json({ count: 0, results: [] }))
   mount([role])
   await waitFor(() => expect(request).toHaveBeenCalledTimes(4))
   expect(request.mock.calls.map(([url]) => url)).toEqual(endpoints.split(',').map(id => '/api/v1/' + id + '/'))
   expect(await screen.findAllByText('Aucune donnée à afficher.')).toHaveLength(2)
-  if (role !== 'planner') expect(screen.queryByText('Nouvelle opération')).toBeNull()
+})
+
+it('opens the monthly cost dashboard for fleet managers', async () => {
+  request.mockResolvedValueOnce(Response.json({ totals: { total: '251.123' }, choices: {}, ledger: [], vehicles: [] }))
+  mount(['fleet_manager'])
+  await screen.findByText('251.123')
+  expect(request.mock.calls[0][0]).toMatch(/^\/api\/v1\/fleet-costs\/\?month=\d{4}-\d{2}$/)
+  expect(screen.queryByText('Nouvelle opération')).toBeNull()
 })
 
 it('opens the read-only dossier dashboard for the director', async () => {

@@ -1,0 +1,31 @@
+.costs { display: grid; gap: 18px; min-width: 0; grid-template-columns: minmax(0, 1fr); }
+.costs .erp-heading { margin-bottom: 0; }
+.costs nav, .cost-tools, .costs .erp-buttons { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.costs nav { border-bottom: 1px solid var(--line); }
+.costs nav a { font-size: 13px; padding: 10px 14px; font-weight: 700; color: var(--muted); border-bottom: 3px solid transparent; }
+.costs nav a[aria-current], .costs nav a:hover { color: var(--blue); border-color: var(--blue); }
+.costs .cost-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(155px, 1fr)); gap: 10px; }
+.cost-cards .erp-panel { display: grid; gap: 8px; padding: 16px; align-content: start; font-size: 12px; color: var(--muted); }
+.cost-cards strong { color: #152f50; font-size: 20px; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+.cost-cards .total { background: #163966; border-color: #163966; color: #d0e3ff; }
+.cost-cards .total strong { color: white; }
+.cost-cards .stock { border-style: dashed; background: #f3f9ff; }
+.cost-note { margin-top: -9px; color: var(--muted); font-size: 12px; }
+.costs label { display: grid; gap: 6px; font-size: 12px; font-weight: 600; }
+.costs input, .costs select { padding: 9px 10px; background: white; color: #18314d; border: 1px solid #cdd8e5; border-radius: 8px; min-width: 0; max-width: 100%; font-size: 13px; }
+.costs input[type=checkbox] { width: 20px; height: 20px; }
+.costs .cost-line { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(min(210px, 100%), 1fr)); align-items: end; margin: 16px 0; }
+.costs .cost-line + .cost-line { padding-top: 14px; border-top: 1px solid var(--line); }
+.costs fieldset { min-width: 0; }
+.costs .erp-buttons { margin-top: 16px; }
+.costs td { font-variant-numeric: tabular-nums; }
+.costs .erp-table { max-height: 52vh; overflow: auto; }
+.costs th { position: sticky; top: 0; }
+.costs .attention { color: #af3a19; }
+.cost-success { padding: 12px; background: #e6f6ef; color: #127651; border-radius: 8px; }
+@media(max-width:600px) {
+  .cost-cards .erp-panel { padding: 12px; }
+  .costs .cost-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .cost-cards strong { font-size: 17px; }
+  .costs nav a { padding: 8px 4px; }
+}
