@@ -7,6 +7,7 @@ import { explain, pageSize, useResource, useSearchTerm, type Page } from '../log
 import { Pager } from '../logistics/Pager'
 import { BonusForm, Bonuses } from './Bonuses'
 import { Resources } from './Resources'
+import { StageBadge } from '../planning/StageBadge'
 import type { Item, Write } from './types'
 import './dispatch.css'
 
@@ -34,12 +35,13 @@ function ParkInfo({ item, write }: { item: Item; write: Write }) {
   </div>
 }
 
-function ItemSummary({ item }: { item: Item }) {
+function ItemSummary({ item, plannerPark }: { item: Item; plannerPark?: boolean }) {
   return <div className="dispatch-summary">
     <div><strong>{item.container_number}</strong><small>{item.flow} · {item.container_type || '—'} · {item.full ? 'Plein' : 'Vide'}</small></div>
     <div><b>{item.customer}</b><small>{item.booking_reference} · {item.destination}</small></div>
     <div><b>{item.current.bt}</b><small>Priorité {item.priority} · Voyage {item.load}{item.grouped && ' · 2 × 20 pieds'}</small></div>
-    <div><span className="dispatch-status">{item.label}</span><small>{item.route === 'PARK' ? 'Via parc HTRI' : 'Direct'}</small></div>
+    <div>{plannerPark ? <StageBadge stage={item.stage} label={item.label} /> :
+      <span className="dispatch-status">{item.label}</span>}<small>{item.route === 'PARK' ? 'Via parc HTRI' : 'Direct'}</small></div>
   </div>
 }
 
@@ -86,7 +88,7 @@ function Detail({ item, write, version }: { item: Item; write: Write; version: n
   </>
 }
 
-export function DispatchPage({ parkOnly = false }: { parkOnly?: boolean }) {
+export function DispatchPage({ parkOnly = false, plannerPark = false }: { parkOnly?: boolean; plannerPark?: boolean }) {
   const [params, navigate] = useSearchParams()
   const selected = !parkOnly && /^\d+$/.test(params.get('item') || '') ? params.get('item') : null
   const [tab, setTab] = useState<Tab>(parkOnly ? 'park' : 'active')
@@ -145,6 +147,7 @@ export function DispatchPage({ parkOnly = false }: { parkOnly?: boolean }) {
         <button className="erp-btn" onClick={() => { reset(); refresh(version + 1) }}><RefreshCw />Actualiser</button>
       </div>
     </div>
+    {plannerPark && <p>Seuls les conteneurs dont l’entrée a été confirmée sont ici. Le tableau de bord affiche aussi les passages prévus et les arrivées en route.</p>}
     {!parkOnly && !selected && <div className="dispatch-tabs">
       {([['active', 'Suivi des conteneurs'], ['resources', 'Disponibilités'], ['bonuses', 'Primes de la semaine']] as const)
         .map(([key, title]) => <button key={key} aria-pressed={key === 'active' ? list : key === tab}
@@ -167,7 +170,7 @@ export function DispatchPage({ parkOnly = false }: { parkOnly?: boolean }) {
         {!data && !board.error && <p role="status">Chargement…</p>}
         {data?.count === 0 && <p className="erp-empty">Aucun conteneur dans cette sélection.</p>}
         {data?.results.map(item => <article key={item.id}>
-          <ItemSummary item={item} />
+          <ItemSummary item={item} plannerPark={plannerPark} />
           {item.stage === 'PARKED' && <ParkInfo item={item} write={write} />}
           {!parkOnly && <div className="dispatch-line">
             <span>{item.current.driver && item.current.status !== 'COMPLETED' ?

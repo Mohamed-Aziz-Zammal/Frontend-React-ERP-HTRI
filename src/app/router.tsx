@@ -59,7 +59,8 @@ function ModulePage({ route }: { route: ModuleRoute }) {
   if (route.path === '/coordination') return <CoordinationPage key={user.id} />
   if (route.path === '/export-planning') return <PlanningPage key={user.id} />
   if (route.path === '/dispatch') return <DispatchPage key={user.id} />
-  if (route.path === '/park') return <DispatchPage key={'park-' + user.id} parkOnly />
+  if (route.path === '/park') return <DispatchPage key={'park-' + user.id} parkOnly
+    plannerPark={!user.is_superuser && user.roles.length === 1 && user.roles[0] === 'planner'} />
   if (route.path === '/dispatch-inbox') return <PlanningPage key={'inbox-' + user.id} inbox />
   if (route.path === '/logistics') {
     return <LogisticsPage key={[user.id, user.is_superuser, ...user.roles].join(':')}

@@ -33,14 +33,38 @@ afterEach(() => {
   localStorage.removeItem('htri.sidebar.compact')
 })
 
-it.each([
-  ['planner', 'operations,containers,dossiers,bookings'],
-] as const)('only fetches permitted resources for %s', async (role, endpoints) => {
+it('shows only operational planner links and opens the first-use guide', async () => {
   request.mockImplementation(async () => Response.json({ count: 0, results: [] }))
-  mount([role])
-  await waitFor(() => expect(request).toHaveBeenCalledTimes(4))
-  expect(request.mock.calls.map(([url]) => url)).toEqual(endpoints.split(',').map(id => '/api/v1/' + id + '/'))
-  expect(await screen.findAllByText('Aucune donnée à afficher.')).toHaveLength(2)
+  mount(['planner'])
+  await screen.findByText(/Aucun voyage en cours/)
+  expect(request.mock.calls.map(([url]) => url)).toEqual(['/api/v1/planning/tracking/?tab=active&page=1&search='])
+  for (const title of ['Opérations', 'Nouvelle opération', 'Logistique']) {
+    expect(screen.queryByRole('link', { name: title })).toBeNull()
+  }
+  fireEvent.click(screen.getByText('Guide de première utilisation'))
+  expect(screen.getByText('Valider.').closest('details')?.open).toBe(true)
+})
+
+it('tracks grouped completions and separates parked containers from expected arrivals', async () => {
+  const counts = { active: 3, finished: 1, park: 1, incoming: 0, planned: 2 }
+  const item = { id: 1, container_number: 'DEMO-AZIZ-021', stage: 'DELIVERED', ended_at: '2027-01-04T11:00:00Z' }
+  const row = { id: 8, load: 8, priority: 1, items: [item, { ...item, id: 2, container_number: 'DEMO-AZIZ-022' }] }
+  request.mockImplementation(async url => {
+    const results = String(url).includes('tab=finished') ? [row] : String(url).includes('tab=park') ?
+      [{ ...row, items: [{ ...item, stage: 'PARKED', parked_at: '2027-01-04T10:00:00Z', ended_at: null }] }] : []
+    return Response.json({ counts, count: results.length, results })
+  })
+  mount(['planner'])
+  await screen.findByText(/Aucun voyage en cours/)
+  fireEvent.click(screen.getByRole('button', { name: /Voyages terminés/ }))
+  await screen.findByText('Groupage · 2 × 20 pieds')
+  expect(screen.getAllByText('Livré au port')).toHaveLength(2)
+  expect(screen.getAllByText(/Fin · .*12:00/)).toHaveLength(2)
+  fireEvent.click(screen.getByRole('button', { name: /Au parc HTRI/ }))
+  expect((await screen.findByText('Au parc plein')).getAttribute('data-tone')).toBe('purple')
+  expect(screen.getByText('Sortie à programmer')).toBeTruthy()
+  fireEvent.change(screen.getByLabelText('Rechercher dans le suivi'), { target: { value: 'DEMO-AZIZ-021' } })
+  await waitFor(() => expect(request.mock.calls.at(-1)?.[0]).toContain('tab=park&page=1&search=DEMO-AZIZ-021'))
 })
 
 it('opens the monthly cost dashboard for fleet managers', async () => {
@@ -78,7 +102,7 @@ it('labels partial samples and renders the real full count separately', async ()
   request.mockImplementation(async () => Response.json({ count: 52, results: [
     { bt_number: 'DEMO-AZIZ-1', status_label: 'Terminée' },
   ] }))
-  mount(['planner'])
+  mount(['planner', 'coordinator'])
   expect(await screen.findByText('Première page · 1 sur 52')).toBeTruthy()
   expect(screen.getByText('DEMO-AZIZ-1')).toBeTruthy()
   expect(screen.getAllByText('52')).toHaveLength(4)
@@ -91,7 +115,7 @@ it('labels partial samples and renders the real full count separately', async ()
 it('retries failed requests without treating a network failure as zero', async () => {
   request.mockRejectedValueOnce(new TypeError()).mockImplementation(async () =>
     Response.json({ count: 0, results: [] }))
-  mount(['planner'])
+  mount(['planner', 'coordinator'])
   expect(await screen.findByText('Indisponible')).toBeTruthy()
   fireEvent.click(screen.getByText('Réessayer'))
   await waitFor(() => expect(request).toHaveBeenCalledTimes(8))

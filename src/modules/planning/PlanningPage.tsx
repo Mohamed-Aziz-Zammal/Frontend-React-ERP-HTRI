@@ -5,6 +5,7 @@ import { Link } from 'react-router'
 import { format } from '../../features/dashboard/data'
 import { explain, pageSize, useResource, useSearchTerm, type Page } from '../logistics/logistics.api'
 import { Pager } from '../logistics/Pager'
+import { StageBadge } from './StageBadge'
 import './planning.css'
 
 type Candidate = {
@@ -12,7 +13,7 @@ type Candidate = {
   customer: string; destination: string; appointment: string; vessel_at: string; dossier_reference: string
   booking_reference: string; bt_number: string | null
 }
-type Item = Candidate & { approved: boolean; item_id: number }
+type Item = Candidate & { approved: boolean; item_id: number; stage?: string; route?: 'DIRECT' | 'PARK' }
 type Load = { id: number; priority: number; route: 'DIRECT' | 'PARK'; sent_at: string | null; items: Item[]; park_exit?: boolean }
 type Tab = 'prepare' | 'approve' | 'sent' | 'inbox'
 type Write = (path: string, body: object, success: (result: Load) => void) => void
@@ -41,7 +42,7 @@ function LoadCard({ load, write, notify, inbox }: { load: Load; write: Write; no
     <div className="plan-tools">
       <span className="plan-rank">N° {load.priority}</span>
       <h2>{load.park_exit ? 'Sortie du parc' : load.items.length === 2 ? 'Groupage · 2 × 20 pieds' : 'Voyage individuel'}</h2>
-      <span className="erp-tag">{load.route === 'DIRECT' ? 'Direct' : 'Via parc HTRI'}</span>
+      {(!load.sent_at || inbox) && <span className="erp-tag">{load.route === 'DIRECT' ? 'Direct' : 'Via parc HTRI'}</span>}
       {load.sent_at ? <span>Envoyé le {format(load.sent_at, true)}</span> :
         <form className="plan-tools" onSubmit={event => {
           event.preventDefault()
@@ -53,7 +54,11 @@ function LoadCard({ load, write, notify, inbox }: { load: Load; write: Write; no
     </div>
     {load.items.map(row => <div key={row.item_id} className="plan-line">
       <Details row={row} />
-      {row.approved ? <span className="plan-ok"><Check size={16} />Validé</span> :
+      {row.approved && !inbox ? <div>
+        <StageBadge stage={row.stage || (load.sent_at ? 'READY' : 'APPROVED')} />
+        {load.sent_at && <p>{(row.route ?? load.route) === 'DIRECT' ? 'Direct' : 'Via parc HTRI'}</p>}
+      </div> :
+        row.approved ? <span className="plan-ok"><Check size={16} />Validé</span> :
         <button type="button" className="erp-btn blue" onClick={() => write(base + 'approve/',
           { item_id: row.item_id }, result => notify(result.sent_at
             ? 'Voyage transmis à Ali.' : 'Conteneur validé. Validez le second pour transmettre le voyage.'))}>
@@ -166,6 +171,7 @@ export function PlanningPage({ inbox = false }: { inbox?: boolean }) {
           <input type="checkbox" aria-label={'Sélectionner ' + row.container_number} checked={checked} disabled={blocked}
             onChange={() => select(checked ? selected.filter(item => item.id !== row.id) : [...selected, row])} />
           <Details row={row} />
+          <StageBadge stage="VALIDATION" />
         </label>
       })}
     </section>}

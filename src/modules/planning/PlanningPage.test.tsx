@@ -48,6 +48,23 @@ it('groups two 20 foot containers and approves each before sending', async () =>
   expect(new Headers(writes[0][1]?.headers).get('X-CSRFToken')).toBe('DEMO-AZIZ-test')
 })
 
+it('shows the effective route and stage of each container in a sent pair', async () => {
+  vi.stubGlobal('fetch', request)
+  request.mockResolvedValueOnce(page()).mockResolvedValueOnce(page({ ...sent, items: [
+    { ...sent.items[0], route: 'DIRECT', stage: 'DELIVERED' },
+    { ...sent.items[1], route: 'PARK', stage: 'TO_PARK' },
+  ] }))
+  render(<PlanningPage />)
+  await screen.findByText('Aucun conteneur à préparer.')
+  fireEvent.click(screen.getByText('Envoyés à Ali'))
+  const firstRow = (await screen.findByText(first.container_number)).closest('.plan-line')
+  expect(firstRow?.textContent).toContain('Livré au port')
+  expect(firstRow?.textContent).toContain('Direct')
+  const secondRow = screen.getByText(second.container_number).closest('.plan-line')
+  expect(secondRow?.textContent).toContain('En route vers le parc')
+  expect(secondRow?.textContent).toContain('Via parc HTRI')
+})
+
 it('shows the dispatcher a single read-only load with its two BTs', async () => {
   vi.stubGlobal('fetch', request)
   request.mockResolvedValueOnce(page(sent))

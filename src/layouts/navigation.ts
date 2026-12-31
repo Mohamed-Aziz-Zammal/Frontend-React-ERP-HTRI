@@ -29,7 +29,9 @@ const items = {
 } as const
 
 export function navigation(user: CurrentUser) {
-  const links = moduleRoutes.filter(route => canAccess(user, route)).map(route => {
+  const plannerOnly = !user.is_superuser && user.roles.length === 1 && user.roles[0] === 'planner'
+  const hidden = plannerOnly ? ['/operations', '/operations/new', '/logistics'] : []
+  const links = moduleRoutes.filter(route => canAccess(user, route) && !hidden.includes(route.path)).map(route => {
     const [icon, description] = items[route.path as keyof typeof items]
     return { ...route, icon, description }
   })

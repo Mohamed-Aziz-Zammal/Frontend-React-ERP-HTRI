@@ -1,0 +1,8 @@
+.trip-stage { display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px; border-radius: 8px; font-size: 13px; font-weight: 700; color: #46566f; background: #edf1f6; }
+.trip-stage svg { flex: none; }
+.trip-stage[data-tone=gold] { background: #fff4bf; color: #765100; }
+.trip-stage[data-tone=orange] { background: #ffecdc; color: #993d00; }
+.trip-stage[data-tone=blue] { background: #e6efff; color: #1448a2; }
+.trip-stage[data-tone=green] { background: #def7e9; color: #11613e; }
+.trip-stage[data-tone=teal] { background: #d9f6f7; color: #115c63; }
+.trip-stage[data-tone=purple] { background: #eee9ff; color: #583b9e; }
