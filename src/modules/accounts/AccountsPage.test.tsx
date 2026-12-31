@@ -35,6 +35,48 @@ it('shows elapsed time beyond 24 hours and requests the selected month', async (
   expect(request.mock.calls[1][0]).toBe('/api/v1/accounts/?month=2026-10')
 })
 
+it('changes only the selected employee password after matching confirmation', async () => {
+  render(<AccountsPage />)
+  fireEvent.click(await screen.findByRole('button', { name: 'Mot de passe' }))
+  expect(screen.getByText(/session de cette personne/)).toBeTruthy()
+  expect(screen.queryByText('Rôles métier')).toBeNull()
+  const password = ' DEMO-AZIZ-test '
+  const first = screen.getByLabelText<HTMLInputElement>('Nouveau mot de passe')
+  const second = screen.getByLabelText<HTMLInputElement>('Confirmer le mot de passe')
+  expect(first.type).toBe('password')
+  expect(second.autocomplete).toBe('new-password')
+  fireEvent.change(first, { target: { value: password } })
+  fireEvent.change(second, { target: { value: password.trim() } })
+  const submit = screen.getByRole('button', { name: 'Modifier le mot de passe' })
+  fireEvent.click(submit)
+  expect(screen.getByRole('alert').textContent).toContain('ne correspondent pas')
+  expect(request).toHaveBeenCalledOnce()
+  request.mockResolvedValueOnce(new Response(null, { status: 204 })).mockResolvedValueOnce(Response.json(board))
+  fireEvent.change(second, { target: { value: password } })
+  fireEvent.click(submit)
+  await screen.findByText('Mot de passe modifié pour DEMO-AZIZ-user.')
+  const [url, options] = request.mock.calls[1]
+  expect(url).toBe('/api/v1/accounts/9/password/')
+  expect(options?.method).toBe('POST')
+  expect(JSON.parse(String(options?.body))).toEqual({ password1: password, password2: password })
+  expect(screen.queryByLabelText('Nouveau mot de passe')).toBeNull()
+})
+
+it('displays server password validation and clears the fields on cancellation', async () => {
+  render(<AccountsPage />)
+  fireEvent.click(await screen.findByText('Mot de passe'))
+  request.mockResolvedValueOnce(Response.json({ non_field_errors: ['Mot de passe trop court.'] }, { status: 400 }))
+  for (const label of ['Nouveau mot de passe', 'Confirmer le mot de passe']) {
+    fireEvent.change(screen.getByLabelText(label), { target: { value: 'DEMO-AZIZ-test' } })
+  }
+  fireEvent.click(screen.getByText('Modifier le mot de passe'))
+  await screen.findByText('Mot de passe trop court.')
+  request.mockResolvedValueOnce(Response.json(board))
+  fireEvent.click(screen.getByText('Annuler'))
+  fireEvent.click(await screen.findByText('Mot de passe'))
+  expect(screen.getByLabelText<HTMLInputElement>('Nouveau mot de passe').value).toBe('')
+})
+
 it('confirms suspension before writing and reloads the account', async () => {
   render(<AccountsPage />)
   fireEvent.click(await screen.findByText('Suspendre'))

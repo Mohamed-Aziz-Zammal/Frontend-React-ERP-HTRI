@@ -5,7 +5,7 @@ export type Account = {
   active: boolean; editable: boolean; online: boolean; roles: string[]
   last_login: string | null; seconds: { today: number; month: number; total: number }
 }
-export type Edit = { kind: 'new' } | { kind: 'status' | 'roles'; account: Account }
+export type Edit = { kind: 'new' } | { kind: 'status' | 'roles' | 'password'; account: Account }
 
 export const fields = [
   ['username', 'Identifiant', 'text'], ['email', 'Adresse électronique', 'email'],

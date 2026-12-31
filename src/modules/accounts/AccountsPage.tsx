@@ -109,6 +109,7 @@ export function AccountsPage() {
             <td><strong>{duration(user.seconds.total)}</strong></td>
             <td>{user.editable ? <div className="erp-buttons">
               <button className="erp-btn" onClick={() => { notify(''); open({ kind: 'roles', account: user }) }}>Rôles</button>
+              <button className="erp-btn" onClick={() => { notify(''); open({ kind: 'password', account: user }) }}>Mot de passe</button>
               <button className={'erp-btn ' + (user.active ? 'danger' : '')}
                 onClick={() => { notify(''); open({ kind: 'status', account: user }) }}>{user.active ? 'Suspendre' : 'Réactiver'}</button>
             </div> : 'Protégé'}</td>
